@@ -266,6 +266,22 @@ const LevelArt = {
     }
     this.near.sort((a,b)=>a.distance-b.distance);
     let slot=0;
+    // Short muzzle flashes go through the surface shader. Reserve one slot for the
+    // closest visible flash so shooting does not rebuild or upload the lightmap atlas.
+    let nearestFlash,flashDistance=Infinity;
+    if(!R.flashblend.value){
+      for(const light of CL.dlights){
+        if(!light.muzzle || light.die<CL.state.time || !light.radius)continue;
+        const distance=Math.hypot(...light.origin.map((value,i)=>value-eye[i]));
+        if(distance<flashDistance){nearestFlash=light;flashDistance=distance;}
+      }
+    }
+    if(nearestFlash){
+      this.lights.set([...nearestFlash.origin,nearestFlash.radius]);
+      const fade=Math.min(1,(nearestFlash.die-CL.state.time)*18);
+      this.colors.set([fade,fade*.57,fade*.25,1]);
+      slot++;
+    }
     for(const e of this.near){
       if(e.steam)continue;
       this.lights.set([...e.pos,e.range],slot*4);this.colors.set([...e.rgb,1],slot*4);

@@ -30,7 +30,17 @@ with sync_playwright() as pw:
         world.evaluate('captureGPUFrame()')
     world.wait_for_function('CL.cls.signon===4 && SCR.con_current===0')
     start=world.evaluate('CL.entities[CL.state.viewentity].origin.slice()')
-    world.locator('#mainwindow').click(position={'x':120,'y':120})
+    canvas = world.locator('#mainwindow')
+    canvas.click(position={'x':120,'y':120})
+    world.wait_for_function("document.pointerLockElement===VID.mainwindow")
+    # Headless Chromium can zero the hardware movement deltas after pointer lock.
+    # Feed relative deltas through the real DOM handler after securing real pointer lock.
+    start_pitch=world.evaluate('CL.state.viewangles[0]')
+    world.evaluate("document.dispatchEvent(new MouseEvent('mousemove',{movementY:-48}))")
+    world.wait_for_function('pitch=>CL.state.viewangles[0]<pitch-1',arg=start_pitch)
+    up=world.evaluate('CL.state.viewangles[0]')
+    world.evaluate("document.dispatchEvent(new MouseEvent('mousemove',{movementY:72}))")
+    world.wait_for_function('pitch=>CL.state.viewangles[0]>pitch+1',arg=up)
     page.keyboard.down('w')
     try:
         world.wait_for_function('origin=>Math.hypot(...CL.entities[CL.state.viewentity].origin.slice(0,2).map((v,i)=>v-origin[i]))>2',

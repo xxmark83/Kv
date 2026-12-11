@@ -37,8 +37,9 @@ window.startEpisode = async (buffer, entries, settings, resume) => {
   notify('loading',{message:'Building the level…'});
   boot();
   clearInterval(Sys.frame);
+  IN.freelook=true;
   window.onbeforeunload=null;
-  Cmd.text+='\nbind w +forward\nbind s +back\nbind a +moveleft\nbind d +moveright\nbind SPACE +jump\nbind MOUSE1 +attack\n+mlook\nviewsize 100\ncrosshair 1\nsensitivity '+settings.sensitivity+'\nvolume '+settings.volume+'\nfov '+settings.fov+'\nskill '+settings.skill+'\n'+(resume?'load reborn':'map e1m1')+'\n';
+  Cmd.text+='\nbind w +forward\nbind s +back\nbind a +moveleft\nbind d +moveright\nbind SPACE +jump\nbind MOUSE1 +attack\nviewsize 100\ncrosshair 1\nsensitivity '+settings.sensitivity+'\nvolume '+settings.volume+'\nfov '+settings.fov+'\nskill '+settings.skill+'\n'+(resume?'load reborn':'map e1m1')+'\n';
   let paused=false, clock=Sys.FloatTime(), last=performance.now(), carry=0, notified=false;
   const step=1/72;
   Sys.FloatTime=()=>clock;
@@ -75,8 +76,11 @@ window.startEpisode = async (buffer, entries, settings, resume) => {
       S.StopAllSounds(); document.exitPointerLock?.(); notify('paused');
     }
   }
-  IN.onpointerlockchange=()=>{if(!document.pointerLockElement)pause();};
-  document.onpointerlockchange=IN.onpointerlockchange;
+  const lockChange=IN.pointerlockchange;
+  if(lockChange)document[lockChange]=()=>{
+    IN.mouse_x=IN.mouse_y=IN.old_mouse_x=IN.old_mouse_y=0;
+    if(document[IN.pointerLockElement]!==VID.mainwindow)pause();
+  };
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();pause();}},true);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   window.addEventListener('blur',pause);

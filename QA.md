@@ -102,3 +102,7 @@ Stejný test osmi původních kamer a jednoho detailu podlahy porovnal produkčn
 | Výstup | 688 | 227 | 106 401 | 87 012 |
 
 Statický mesh má 64 nových zalomených stěnových trhlin. Všechny porovnávané kamery prošly beze ztráty zařízení WebGPU a chyby WebGL. WebGPU kopíruje atlas dynamických světel celý při načtení a za hry přenáší zasažené řádky. Adaptivní rozlišení na dotykových zařízeních volí 100, 82 nebo 65 procent rozlišení v CSS pixelech podle průběžně měřené snímkové frekvence. Počty příkazů a vrcholů samy o sobě neurčují FPS na konkrétním telefonu.
+
+## Volné míření a záblesky
+
+Dotykový test v Chromiu ověřil otočení i zvednutí pohledu při držení střelby, úbytek munice, pohyb a skok. Syntetický záblesk v prostředí s aktivními efekty předal shaderu světlo s poloměrem 196 a nepřidal žádnou plochu k přepočtu dynamického světelného atlasu. Měření konkrétního poklesu FPS během střelby na fyzickém telefonu zbývá. Renderovací test zachytil devět dvojic kamer bez ztráty GPU, včetně míst s širšími vyztuženými prasklinami. Z celkových 64 prasklin má 23 odhalenou výztuž.

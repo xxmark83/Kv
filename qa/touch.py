@@ -21,11 +21,12 @@ with sync_playwright() as pw:
     fire=game.locator('[data-cmd="+attack"]').bounding_box()
     fire_x=fire['x']+fire['width']/2
     fire_y=fire['y']+fire['height']/2
-    yaw=game.evaluate('CL.state.viewangles[1]')
+    yaw,pitch=game.evaluate('[CL.state.viewangles[1],CL.state.viewangles[0]]')
     session.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':fire_x,'y':fire_y}]})
-    session.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':fire_x-22,'y':fire_y}]})
+    session.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':fire_x-22,'y':fire_y-18}]})
     game.wait_for_function('CL.state.stats[Def.stat.ammo]<'+str(ammo))
     game.wait_for_function('yaw=>Math.abs(CL.state.viewangles[1]-yaw)>1',arg=yaw)
+    game.wait_for_function('pitch=>CL.state.viewangles[0]<pitch-1',arg=pitch)
     session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
     game.wait_for_function('CL.state.onground')
     z=game.evaluate('CL.entities[CL.state.viewentity].origin[2]')

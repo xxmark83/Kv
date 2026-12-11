@@ -76,7 +76,7 @@ const Sculpt = (() => {
   function build(model,buffer){
     const started=performance.now();
     const surfaces=topology(model),chips=chippedEdges(surfaces);
-    const ranges=new Map(),stats={chippedEdges:chips.size,wallPanels:0,arches:0,buttresses:0,slabs:0,splitSlabs:0,wallFractures:0,rockFaces:0};
+    const ranges=new Map(),stats={chippedEdges:chips.size,wallPanels:0,arches:0,buttresses:0,slabs:0,splitSlabs:0,wallFractures:0,reinforcedSplits:0,rockFaces:0};
     const base=buffer.length/12;
     for(const face of surfaces){
       if(!face)continue;
@@ -217,9 +217,13 @@ const Sculpt = (() => {
           }else{
             // A buckled armor panel exposes a dark reveal around the face.
             const panel=ring(outline,.78,.8,.99);
-            panel.forEach((p,i)=>{p[2]+=(seed(id,i)-.36)*3.2;});
-            band(field,panel);
             const fractured=w>=62 && h>=60 && seed(id,25)>.73;
+            const reinforced=fractured && w>=72 && h>=93;
+            panel.forEach((p,i)=>{
+              p[2]+=(seed(id,i)-.36)*3.2;
+              if(reinforced)p[2]+=p[0]<cx?3.7:1.9;
+            });
+            band(field,panel);
             if(fractured){
               // Cut through the panel in three staggered sections. Each section has two broken edges
               // and a recessed core. The outer collar stays attached to the original BSP surface.
@@ -235,7 +239,7 @@ const Sculpt = (() => {
                 if(section.length<3)continue;
                 const span=p=>(p[1]-bottom)/(top-bottom);
                 const centerline=p=>xBottom+(xTop-xBottom)*span(p);
-                const gap=p=>widthBottom+(widthTop-widthBottom)*span(p);
+                const gap=p=>(widthBottom+(widthTop-widthBottom)*span(p))*(reinforced?2.45:1);
                 const left=p=>p[0]-centerline(p)+gap(p),right=p=>p[0]-centerline(p)-gap(p);
                 patch(clip(section,p=>-left(p)));
                 patch(clip(section,right));
@@ -245,7 +249,20 @@ const Sculpt = (() => {
                 const brokenRim=core.map(p=>[p[0],p[1],p[2],p[0]<centerline(p)?1.12:.84]);
                 band(brokenRim,bottomCore);
                 patch(bottomCore);
+                if(reinforced && i!==1){
+                  // The broken face reveals two twisted ties behind its outer lip.
+                  for(const offset of [.34,.68]){
+                    const y=bottom+(top-bottom)*offset;
+                    const x=centerline([0,y]);
+                    const width=gap([0,y])+.7;
+                    const shape=[[x-width,y-2.4],[x-.4,y+.1],[x+width,y+2.9],
+                      [x+width,y+4.4],[x-.4,y+1.6],[x-width,y-.9]];
+                    const base=ring(shape,1,-1.7,.67),edge=ring(shape,.87,-.2,1.3);
+                    band(base,edge,true);patch(edge,true);
+                  }
+                }
               }
+              if(reinforced)stats.reinforcedSplits++;
               stats.wallFractures++;
             }else{
               for(let i=0;i<panel.length;i++)patch([panel[i],panel[(i+1)%panel.length],[...center,1.4,.95]]);

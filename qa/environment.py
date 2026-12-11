@@ -67,13 +67,28 @@ with sync_playwright() as pw:
     if args.flat_architecture:
         assert 'sculptTriangles' not in counts, counts
     else:
-        assert all(counts[k]>0 for k in ('chippedEdges','arches','buttresses','wallPanels','slabs','splitSlabs','rockFaces','wallFractures')), counts
+        assert all(counts[k]>0 for k in ('chippedEdges','arches','buttresses','wallPanels','slabs','splitSlabs','rockFaces','wallFractures','reinforcedSplits')), counts
     print(counts, flush=True)
     heights = world.evaluate("""() => [8, 24, 56, 88, 120].map(x => {
       const t=SV.Move([x,2976,-50],Vec.origin,Vec.origin,[x,2976,-205],1,SV.svs.clients[0].edict);
       if(t.startsolid || t.fraction>=1)throw Error('Missing stair tread');
       return Math.round(t.endpos[2]);
     })""")
+    flash = world.evaluate('''() => {
+      window.camera=window.spawnView;
+      const light=CL.AllocDlight(-1);
+      light.muzzle=true;
+      light.origin=[...R.refdef.vieworg];
+      light.radius=196;
+      light.die=CL.state.time+.1;
+      R.PushDlights();
+      const shadedBefore=R.litSurfaces.size;
+      LevelArt.update();
+      const shaderRadius=LevelArt.lights[3];
+      light.radius=0;
+      return {shadedBefore,shaderRadius};
+    }''')
+    assert flash == {'shadedBefore': 0, 'shaderRadius': 196}, flash
     print('Server stair heights', heights, flush=True)
     assert heights == [-96, -112, -128, -144, -160], heights
     for name, camera in cameras.items():

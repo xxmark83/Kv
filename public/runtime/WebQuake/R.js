@@ -21,6 +21,7 @@ R.SplitEntityOnNode = function(node)
 // light
 
 R.dlightframecount = 0;
+R.litSurfaces = new Set();
 
 R.lightstylevalue = new Uint8Array(new ArrayBuffer(64));
 
@@ -106,8 +107,9 @@ R.MarkLights = function(light, bit, node)
 		{
 			surf.dlightbits = 0;
 			surf.dlightframe = R.dlightframecount + 1;
+			R.litSurfaces.add(surf);
 		}
-		surf.dlightbits += bit;
+		surf.dlightbits |= bit;
 	}
 	R.MarkLights(light, bit, node.children[0]);
 	R.MarkLights(light, bit, node.children[1]);
@@ -125,7 +127,7 @@ R.PushDlights = function()
 	for (i = 0; i <= 31; ++i)
 	{
 		l = CL.dlights[i];
-		if ((l.die >= CL.state.time) && (l.radius !== 0.0))
+		if (l.die >= CL.state.time && l.radius !== 0 && !(l.muzzle && LevelArt.enabled))
 		{
 			R.MarkLights(l, bit, CL.state.worldmodel.nodes[0]);
 			for (j = 0; j < CL.numvisedicts; ++j)
@@ -141,14 +143,16 @@ R.PushDlights = function()
 		bit += bit;
 	}
 
-	var surf;
-	for (i = 0; i < CL.state.worldmodel.faces.length; ++i)
+	if (!R.litSurfaces.size) return;
+	for (const surf of R.litSurfaces)
 	{
-		surf = CL.state.worldmodel.faces[i];
-		if (surf.dlightframe === R.dlightframecount)
-			R.RemoveDynamicLights(surf);
-		else if (surf.dlightframe === (R.dlightframecount + 1))
+		if (surf.dlightframe === R.dlightframecount + 1)
 			R.AddDynamicLights(surf);
+		else
+		{
+			R.RemoveDynamicLights(surf);
+			R.litSurfaces.delete(surf);
+		}
 	}
 
 	GL.Bind(0, R.dlightmap_texture);
@@ -1261,6 +1265,8 @@ R.NewMap = function()
 	R.BuildLightmaps();
 	LevelArt.reset(CL.state.worldmodel);
 
+	R.litSurfaces.clear();
+	++R.dlightframecount;
 	R.dlightmaps.fill(0);
 	window.worldGPU?.updateLights(CL.state.worldmodel, 0, 1024, R.dlightmaps);
 	GL.Bind(0, R.dlightmap_texture);

@@ -12,8 +12,8 @@ class WorldGPU {
       if(!response.ok)throw Error('Missing world shader');
       const shader=device.createShaderModule({code:await response.text()});
       world.pipeline=await device.createRenderPipelineAsync({
-        layout:'auto',vertex:{module:shader,entryPoint:'vertex',buffers:[{arrayStride:44,attributes:[
-          {shaderLocation:0,offset:0,format:'float32x3'},{shaderLocation:1,offset:12,format:'float32x4'},{shaderLocation:2,offset:28,format:'float32x4'}]}]},
+        layout:'auto',vertex:{module:shader,entryPoint:'vertex',buffers:[{arrayStride:48,attributes:[
+          {shaderLocation:0,offset:0,format:'float32x3'},{shaderLocation:1,offset:12,format:'float32x4'},{shaderLocation:2,offset:28,format:'float32x4'},{shaderLocation:3,offset:44,format:'float32'}]}]},
         fragment:{module:shader,entryPoint:'fragment',targets:[{format:world.format}]},
         primitive:{topology:'triangle-list',cullMode:'front'},
         depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less-equal'}
@@ -103,9 +103,12 @@ class WorldGPU {
     pass.setPipeline(this.pipeline);pass.setBindGroup(0,this.common);pass.setVertexBuffer(0,this.mesh);
     R.currententity=CL.entities[0];
     for(const leaf of model.leafs){
-      if(!leaf.skychain || leaf.visframe!==R.visframecount || R.CullBox(leaf.mins,leaf.maxs))continue;
-      for(let j=0;j<leaf.skychain;j++){
-        const [index,first,count]=leaf.cmds[j],group=this.materials.get(R.TextureAnimation(model.textures[index]));
+      if(!leaf.skychain || leaf.visframe!==R.visframecount)continue;
+      const sculpt=LevelArt.enabled && LevelArt.sculpted && leaf.sculptRanges;
+      if(R.CullBox(sculpt?leaf.sculptMins:leaf.mins,sculpt?leaf.sculptMaxs:leaf.maxs))continue;
+      const ranges=sculpt||leaf.cmds, end=sculpt?ranges.length:leaf.skychain;
+      for(let j=0;j<end;j++){
+        const [index,first,count]=ranges[j],group=this.materials.get(R.TextureAnimation(model.textures[index]));
         if(group){pass.setBindGroup(1,group);pass.draw(count,1,first);}
       }
     }

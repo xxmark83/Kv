@@ -13,10 +13,10 @@ struct View {
 @group(1) @binding(2) var reliefMap:texture_2d<f32>;
 @group(1) @binding(3) var<uniform> finish:vec4f;
 struct MeshVertex {
- @location(0) position:vec3f, @location(1) uv:vec4f, @location(2) styles:vec4f
+ @location(0) position:vec3f, @location(1) uv:vec4f, @location(2) styles:vec4f, @location(3) cavity:f32
 }
 struct Fragment {
- @builtin(position) clip:vec4f, @location(0) uv:vec4f, @location(1) weights:vec4f, @location(2) world:vec3f
+ @builtin(position) clip:vec4f, @location(0) uv:vec4f, @location(1) weights:vec4f, @location(2) world:vec3f, @location(3) cavity:f32
 }
 @vertex fn vertex(input:MeshVertex)->Fragment {
  let pos=input.position-camera.eye.xyz;
@@ -26,6 +26,7 @@ struct Fragment {
                    (z-4.0)*(65536.0/65532.0),z);
  output.uv=input.uv;
  output.world=input.position;
+ output.cavity=input.cavity;
  let s=vec4u(clamp(input.styles*64.0,vec4f(0),vec4f(63)));
  output.weights=vec4f(brightness[s.x],brightness[s.y],brightness[s.z],brightness[s.w]);
  return output;
@@ -70,6 +71,8 @@ struct Fragment {
    shaded+=vec3f(.11,.15,.17)*grazing*(1.-rough)*max(wet,finish.w);
    shaded*=.93+.18*dot(normal,normalize(vec3f(-.4,.28,.8)));
    shaded=mix(shaded,vec3f(.062,.092,.098),.22*smoothstep(220.,1200.,distance(camera.eye.xyz,input.world)));
+   let worn=smoothstep(1.02,1.18,input.cavity);
+   shaded*=input.cavity*mix(vec3f(1.),vec3f(1.20,.95,.73),worn);
    result=mix(color.rgb,shaded,color.a);
  }
  return vec4f(pow(result,vec3f(camera.lens.z)),1.0);

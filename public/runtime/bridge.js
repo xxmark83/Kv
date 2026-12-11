@@ -29,6 +29,7 @@ window.startEpisode = async (buffer, entries, settings, resume) => {
     try{window.worldGPU=await WorldGPU.create();}catch(e){console.warn('WorldGPU initialization:',e);}
   }
   LevelArt.enabled=settings.environmentDetail!==false;
+  LevelArt.sculpted=settings.sculptedWorld!==false;
   if(LevelArt.enabled){
     try{await LevelArt.prepare();}catch(e){LevelArt.enabled=false;console.warn('Environment materials:',e);}
   }

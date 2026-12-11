@@ -73,3 +73,15 @@ V načtené mapě vzniklo 3 073 zaoblených spojů, 48 dvojic stropních rozvod�
 Desktopový scénář znovu ověřil pohyb, uložení a následné načtení po obnově stránky, skutečný trigger tajemství a koncový trigger. Dotykový scénář přes WebGL změnil pozici a snížil munici z 25 na 24. Kontrola PAK/BSP a manifestu původního E1M1 prošla. Automatizace nepokrývá nepřerušený ruční průchod a měření na fyzickém iPhonu nebo MacBooku.
 
 Hlavní prostorové členění je stále pravoúhlé podle originálu. Nová geometrie změkčuje lokální siluetu rámů a spojů. Scéna si zachovává opakování některých povrchů a původní modely zbraní i nepřátel. Odlesky kapalin jsou aproximované, pára používá průhledné plochy. Celkový vzhled má nadále rezervy vůči cílové AAA produkci.
+
+## Prostorové poškození a architektura
+
+Porovnání této iterace s předchozí grafickou verzí používá totožné pozice na schodišti, v galerii, u mostu, v servisní části a u východu. U vstupu jde v obou verzích o běžný pohled z místa spawnu. Po prvním srovnání jsme snížili četnost lomených oblouků a vystřídali je s opěrami a prostými panely.
+
+Nový vykreslovací mesh obsahuje 26 poškozených společných hran schodišť, 944 modelovaných stěnových panelů, z toho 124 s lomenou nikou a 256 s opěrou. Na podlahách vzniklo 1 811 viditelných částí desek. U 334 z nich renderer rozděluje dlažbu zalomenou spárou. Skála má modelovaný reliéf na 355 plochách. Počty částí zahrnují členění ploch původním BSP.
+
+V jednom běhu Chromia příprava vrcholů této vrstvy při načtení trvala 478 ms. Vzniklo 129 018 trojúhelníků před ořezem podle viditelnosti a 18 578 592 bajtů dat vrcholů před přenosem na GPU. Tento objem popisuje přidaný mesh. Ustálenou snímkovou frekvenci na telefonu ani celkovou spotřebu paměti nemáme změřenou.
+
+Test pořídil 16 snímků z osmi kamer při vypnutých a zapnutých detailech bez hlášené chyby WebGL či ztráty zařízení WebGPU. Pět svislých stop serverové kolize na schodišti u kyseliny dopadlo na výšky −96, −112, −128, −144 a −160 jednotek, shodně s pevnými podlahami originálního BSP. Pohled na tytéž stupně ukazuje odlomené hrany. Poškození je stálou součástí výtvarného zpracování. Při dalším spuštění jsme v nastavení vypnuli samotné prostorové úpravy. Renderer ponechal materiály předchozí verze, vynechal tvorbu nové sítě a všech pět stop dopadlo do stejných výšek.
+
+Desktopový scénář z přibalené distribuce ověřil pohyb po otevření hry, uložení a následné načtení po obnově stránky. Trigger tajemství zvýšil počítadlo na 1 a výstup spustil intermission. Při testu v emulovaném mobilním zobrazení přes WebGL se hráč dotykem posunul po ose Y z −352 na −252,375 a výstřel snížil stav munice z 25 na 24.

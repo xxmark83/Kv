@@ -10,7 +10,7 @@ První hratelná implementace E1M1 a samostatná studie průmyslové brány pro 
 
 WASD ovládá pohyb, klik do hry zachytí myš, levé tlačítko střílí, mezerník skáče a číselné klávesy mění zbraň. Esc otevře pauzu, uložení, načtení a restart. Pozice je uložena v localStorage stejného webového původu. Dotyková verze má analogovou páčku pro pohyb, pravou plochu pro rozhlížení a akční tlačítka. Standardní gamepad používá levou a pravou páčku, RT pro střelbu, A pro skok a RB pro další zbraň.
 
-**Inspect chamber** umožňuje tažením obhlížet vlastní studijní scénu. V nastavení se mění obtížnost, FOV, hlasitost, citlivost, rozlišení studie a pohyb kamery. **Enhanced level materials and effects** přepíná novou výtvarnou vrstvu při příštím spuštění hry. **WebGPU world surfaces** vybírá backend pro pevné povrchy mapy. Obě volby jsou nezávislé.
+**Inspect chamber** umožňuje tažením obhlížet vlastní studijní scénu. V nastavení se mění obtížnost, FOV, hlasitost, citlivost, rozlišení studie a pohyb kamery. **Enhanced level materials and effects** přepíná novou výtvarnou vrstvu při příštím spuštění hry. **Sculpted architecture and damage** v rámci této vrstvy zapíná prostorové poškození při dalším spuštění. **WebGPU world surfaces** vybírá backend pro pevné povrchy mapy. Backend je možné zvolit nezávisle.
 
 ## Architektura
 
@@ -20,7 +20,8 @@ WASD ovládá pohyb, klik do hry zachytí myš, levé tlačítko střílí, meze
 - `src/chamber.ts` vytváří halu, segmentovaný prstenec, šrouby, vedení, servisní lávku, mlžné sprites a světelné filamenty. Geometrii seskupuje podle materiálu. Three.js WebGPURenderer používá TSL pro energetické pole. Barevné, normálové a drsnostní mapy vznikají ze stejného reprodukovatelného generátoru. Při ztrátě zařízení se menu pokusí obnovit přes WebGL 2. Při výpadku pouze nativní vrstvy světa přebírá její práci referenční renderer.
 - V hratelném E1M1 renderer vrství čtyři nové sady povrchů přes původní materiály. Ocelové panely, protiskluzové podlahy, kryty strojů a vrstevnatá skála mají samostatný reliéf a drsnost. Povrchy kolem kapalin tmavnou a zachytávají odlesky. Blízké zdroje světla přebírají umístění ze skutečných svítidel.
 - `level-art.js` staví zaoblené profily ze společných hran statických BSP ploch a zavěšuje potrubí pod dostatečně velké stropní díly. Hladina vody kombinuje pohyblivé normály, odlesk závislý na úhlu a průhlednost do vykresleného podvodního prostoru. Jemné světelné záře a pára se kreslí s hloubkovým testem. Geometrie, materiály a efekty existují pouze ve vykreslovací vrstvě.
-- Lokální snímky šesti shodných kamer před a po zapnutí detailů pořídí `python3 qa/environment.py /cesta/ke/snimkum` při běžícím náhledu s Chromium a Playwright. Test zahrnuje skutečné zpracování obou shaderů, kontrolu GPU zařízení a vykreslení průhledné vody.
+- `public/runtime/sculpt.js` staví členitý povrch pevných stěn a podlah. Zapuštěné panely mají vystouplá ostění a část stěn má lomené oblouky nebo zkosené opěry. Desky mají boky, klínové praskliny a výškově posunuté části. Na schodišti společnou hranu stupnice a podstupnice nahrazuje stejný profil lomu. Server používá původní kolizní model.
+- Lokální snímky osmi shodných kamer před a po zapnutí detailů pořídí `python3 qa/environment.py /cesta/ke/snimkum` při běžícím náhledu s Chromium a Playwright. Volba `--flat-architecture` vypne prostorové poškození přes herní menu. Test zahrnuje skutečné zpracování obou shaderů, kontrolu GPU zařízení a vykreslení průhledné vody.
 
 ## Ověření
 

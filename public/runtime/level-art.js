@@ -1,6 +1,6 @@
 // Original render-only fittings and finishes. Never insert decorative geometry into a BSP hull.
 const LevelArt = {
-  enabled:true, tiles:new Map(), lights:new Float32Array(16), colors:new Float32Array(16), wetMin:new Float32Array(8), wetMax:new Float32Array(8),
+  enabled:true, sculpted:true, tiles:new Map(), lights:new Float32Array(16), colors:new Float32Array(16), wetMin:new Float32Array(8), wetMax:new Float32Array(8),
   profile(name){
     if(/^(ground|uwall)/.test(name))return ['rock',.70];
     if(/^sfloor/.test(name))return ['deck',.62];
@@ -154,6 +154,7 @@ const LevelArt = {
         if(len>longest){longest=len;longDir=unit(axis);}
         if(len<32)continue;
         const key=Math.abs(model.surfedges[f.firstedge+j]);
+        if(model.chippedEdges?.has(key))continue;
         const old=edges.get(key);
         if(!old){edges.set(key,{id,n,center});continue;}
         if(Math.abs(dot(old.n,n))>.27)continue;
@@ -166,6 +167,18 @@ const LevelArt = {
           const normal=unit(add(n.map(v=>v*cos),old.n,sin));
           const offset=concave?add(n.map(v=>v*(1-cos)*rad),old.n,(1-sin)*rad):normal.map(v=>v*rad);
           profile.push([offset,normal]);
+        }
+        if(this.sculpted && !concave){
+          // Return both lips onto the parent faces so a convex molding cannot float beside a chipped tread.
+          profile.unshift([old.n.map(v=>-v*rad*1.35),n]);
+          profile.push([n.map(v=>-v*rad*1.35),old.n]);
+          for(const [end,normal] of [[a,unit(diff(a,b))],[b,unit(diff(b,a))]]){
+            for(let k=1;k<profile.length;k++){
+              vertex(c,end,normal,col);
+              vertex(c,add(end,profile[k-1][0]),normal,col);
+              vertex(c,add(end,profile[k][0]),normal,col);
+            }
+          }
         }
         strip(c,a,b,profile,col);this.counts.corners++;
       }

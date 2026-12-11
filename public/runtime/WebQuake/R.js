@@ -941,6 +941,7 @@ R.MakeBrushModelDisplayLists = function(m)
 				cmds[cmds.length] = styles[1];
 				cmds[cmds.length] = styles[2];
 				cmds[cmds.length] = styles[3];
+				cmds[cmds.length] = 1.0;
 			}
 		}
 		if (chain[2] !== 0)
@@ -949,7 +950,7 @@ R.MakeBrushModelDisplayLists = function(m)
 			verts += chain[2];
 		}
 	}
-	m.waterchain = verts * 44;
+	m.waterchain = verts * 48;
 	verts = 0;
 	for (i = 0; i < m.textures.length; ++i)
 	{
@@ -1033,6 +1034,7 @@ R.MakeWorldModelDisplayLists = function(m)
 					cmds[cmds.length] = styles[1];
 					cmds[cmds.length] = styles[2];
 					cmds[cmds.length] = styles[3];
+					cmds[cmds.length] = 1.0;
 				}
 			}
 			if (chain[2] !== 0)
@@ -1044,7 +1046,36 @@ R.MakeWorldModelDisplayLists = function(m)
 			}
 		}
 	}
-	m.skychain = verts * 44;
+	if (LevelArt.enabled && LevelArt.sculpted)
+	{
+		const detail = Sculpt.build(m, cmds);
+		m.chippedEdges = detail.chips;
+		m.sculptStats = detail.stats;
+		for (const leaf of m.leafs)
+		{
+			const ranges = [];
+			for (const [texture, first] of leaf.cmds)
+			{
+				let original = first;
+				for (let k = 0; k < leaf.nummarksurfaces; k++)
+				{
+					const id = m.marksurfaces[leaf.firstmarksurface + k], face = m.faces[id];
+					if (face.texture !== texture) continue;
+					const [start, count] = detail.ranges.get(id) ?? [original, face.verts.length];
+					const previous = ranges[ranges.length - 1];
+					if (previous && previous[0] === texture && previous[1] + previous[2] === start)
+						previous[2] += count;
+					else
+						ranges.push([texture, start, count]);
+					original += face.verts.length;
+				}
+			}
+			leaf.sculptRanges = ranges;
+			leaf.sculptMins = leaf.mins.map(x => x - 12);
+			leaf.sculptMaxs = leaf.maxs.map(x => x + 12);
+		}
+	}
+	m.skychain = cmds.length * 4;
 	verts = 0;
 	for (i = 0; i < m.textures.length; ++i)
 	{
@@ -1111,10 +1142,11 @@ R.MakeWorldModelDisplayLists = function(m)
 			}
 		}
 	}
-	m.gpuVertices = new Float32Array(cmds.slice(0, m.skychain / 4));
+	const packed = new Float32Array(cmds);
+	m.gpuVertices = packed.subarray(0, m.skychain / 4);
 	m.cmds = gl.createBuffer();
 	gl.bindBuffer(gl.ARRAY_BUFFER, m.cmds);
-	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cmds), gl.STATIC_DRAW);
+	gl.bufferData(gl.ARRAY_BUFFER, packed, gl.STATIC_DRAW);
 };
 
 // misc
@@ -1199,7 +1231,7 @@ R.Init = function()
 	LevelArt.initGL();
 	GL.CreateProgram('Brush',
 		['uEnhanced','uFinish','uWetMin','uWetMax','uColors','uLights','uNativeWorld', 'uOrigin', 'uAngles', 'uViewOrigin', 'uViewAngles', 'uPerspective', 'uGamma'],
-		[['aPosition', gl.FLOAT, 3], ['aTexCoord', gl.FLOAT, 4], ['aLightStyle', gl.FLOAT, 4]],
+		[['aPosition', gl.FLOAT, 3], ['aTexCoord', gl.FLOAT, 4], ['aLightStyle', gl.FLOAT, 4], ['aCavity', gl.FLOAT, 1]],
 		['tTexture', 'tLightmap', 'tDlight', 'tLightStyle','tDetail','tSurface']);
 	GL.CreateProgram('Dlight',
 		['uOrigin', 'uViewOrigin', 'uViewAngles', 'uPerspective', 'uRadius', 'uGamma'],
@@ -1934,9 +1966,10 @@ R.DrawBrushModel = function(e)
 	LevelArt.setLighting(program);
 	gl.uniform3fv(program.uOrigin, e.origin);
 	gl.uniformMatrix3fv(program.uAngles, false, viewMatrix);
-	gl.vertexAttribPointer(program.aPosition.location, 3, gl.FLOAT, false, 44, 0);
-	gl.vertexAttribPointer(program.aTexCoord.location, 4, gl.FLOAT, false, 44, 12);
-	gl.vertexAttribPointer(program.aLightStyle.location, 4, gl.FLOAT, false, 44, 28);
+	gl.vertexAttribPointer(program.aPosition.location, 3, gl.FLOAT, false, 48, 0);
+	gl.vertexAttribPointer(program.aTexCoord.location, 4, gl.FLOAT, false, 48, 12);
+	gl.vertexAttribPointer(program.aLightStyle.location, 4, gl.FLOAT, false, 48, 28);
+	gl.vertexAttribPointer(program.aCavity.location, 1, gl.FLOAT, false, 48, 44);
 	if ((R.fullbright.value !== 0) || (clmodel.lightdata == null))
 		GL.Bind(program.tLightmap, R.fullbright_texture);
 	else
@@ -2006,9 +2039,10 @@ R.DrawWorld = function()
 	gl.uniform1f(program.uNativeWorld, Number(native));
 	gl.uniform3f(program.uOrigin, 0.0, 0.0, 0.0);
 	gl.uniformMatrix3fv(program.uAngles, false, GL.identity);
-	gl.vertexAttribPointer(program.aPosition.location, 3, gl.FLOAT, false, 44, 0);
-	gl.vertexAttribPointer(program.aTexCoord.location, 4, gl.FLOAT, false, 44, 12);
-	gl.vertexAttribPointer(program.aLightStyle.location, 4, gl.FLOAT, false, 44, 28);
+	gl.vertexAttribPointer(program.aPosition.location, 3, gl.FLOAT, false, 48, 0);
+	gl.vertexAttribPointer(program.aTexCoord.location, 4, gl.FLOAT, false, 48, 12);
+	gl.vertexAttribPointer(program.aLightStyle.location, 4, gl.FLOAT, false, 48, 28);
+	gl.vertexAttribPointer(program.aCavity.location, 1, gl.FLOAT, false, 48, 44);
 	if ((R.fullbright.value !== 0) || (clmodel.lightdata == null))
 		GL.Bind(program.tLightmap, R.fullbright_texture);
 	else
@@ -2024,11 +2058,14 @@ R.DrawWorld = function()
 		leaf = clmodel.leafs[i];
 		if ((leaf.visframe !== R.visframecount) || (leaf.skychain === 0))
 			continue;
-		if (R.CullBox(leaf.mins, leaf.maxs) === true)
+		const sculpt = LevelArt.enabled && LevelArt.sculpted && leaf.sculptRanges;
+		if (R.CullBox(sculpt ? leaf.sculptMins : leaf.mins, sculpt ? leaf.sculptMaxs : leaf.maxs))
 			continue;
-		for (j = 0; j < leaf.skychain; ++j)
+		const worldRanges = sculpt || leaf.cmds;
+		const end = sculpt ? worldRanges.length : leaf.skychain;
+		for (j = 0; j < end; ++j)
 		{
-			cmds = leaf.cmds[j];
+			cmds = worldRanges[j];
 			R.c_brush_verts += cmds[2];
 			const material=R.TextureAnimation(clmodel.textures[cmds[0]]);
 			LevelArt.bindBrush(program,material);

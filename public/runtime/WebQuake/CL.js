@@ -739,7 +739,6 @@ CL.AllocDlight = function(key)
 	dl.decay = 0.0;
 	dl.minlight = 0.0;
 	dl.key = key;
-	dl.muzzle = false;
 	return dl;
 };
 
@@ -867,7 +866,6 @@ CL.RelinkEntities = function()
 			];
 			dl.radius = 200.0 + Math.random() * 32.0;
 			dl.minlight = 32.0;
-			dl.muzzle = true;
 			dl.die = CL.state.time + 0.1;
 		}
 		if ((ent.effects & Mod.effects.brightlight) !== 0)
@@ -1628,18 +1626,15 @@ CL.ParseTEnt = function()
 		S.StartSound(-1, 0, CL.sfx_knighthit, pos, 1.0, 1.0);
 		return;
 	case Protocol.te.spike:
-		Storm.burst(pos,false);
 		R.RunParticleEffect(pos, Vec.origin, 0, 10);
 		return;
 	case Protocol.te.superspike:
 		R.RunParticleEffect(pos, Vec.origin, 0, 20);
 		return;
 	case Protocol.te.gunshot:
-		Storm.burst(pos,false);
 		R.RunParticleEffect(pos, Vec.origin, 0, 20);
 		return;
 	case Protocol.te.explosion:
-		Storm.burst(pos,true);
 		R.ParticleExplosion(pos);
 		dl = CL.AllocDlight(0);
 		dl.origin = [pos[0], pos[1], pos[2]];
@@ -1659,7 +1654,6 @@ CL.ParseTEnt = function()
 		R.TeleportSplash(pos);
 		return;
 	case Protocol.te.explosion2:
-		Storm.burst(pos,true);
 		var colorStart = MSG.ReadByte();
 		var colorLength = MSG.ReadByte();
 		R.ParticleExplosion2(pos, colorStart, colorLength);

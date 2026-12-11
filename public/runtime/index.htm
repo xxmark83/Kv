@@ -2,7 +2,7 @@
 <html prefix="og: http://ogp.me/ns#">
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="user-scalable=no">
 <title>Quake</title>
 <style type="text/css">
 canvas {
@@ -68,23 +68,15 @@ uniform mat4 uPerspective;
 uniform vec3 uLightVec;
 attribute vec3 aPosition;
 attribute vec3 aNormal;
-attribute vec3 aPrevious;
-uniform float uMorph;
-uniform vec3 uLocalTint;
-varying vec3 vTint;
 attribute vec2 aTexCoord;
 varying vec2 vTexCoord;
 varying float vLightDot;
 void main(void)
 {
-	vec3 position = uViewAngles * (uAngles * mix(aPrevious,aPosition,uMorph) + uOrigin - uViewOrigin);
+	vec3 position = uViewAngles * (uAngles * aPosition + uOrigin - uViewOrigin);
 	gl_Position = uPerspective * vec4(position.xz, -position.y, 1.0);
 	vTexCoord = aTexCoord;
 	vLightDot = dot(aNormal, uLightVec);
-    vec3 n=normalize(uAngles*aNormal);
-    vec3 e=normalize(uViewOrigin-uOrigin-uAngles*aPosition);
-    float rim=pow(1.-clamp(dot(n,e),0.,1.),3.);
-    vTint=uLocalTint*(.69+.38*n.z)+vec3(.09,.17,.29)*rim*min(1.,length(uLocalTint)*5.);
 }
 </script>
 <script type="x-shader/x-fragment" id="fshAlias">
@@ -95,12 +87,10 @@ uniform float uShadeLight;
 uniform sampler2D tTexture;
 varying vec2 vTexCoord;
 varying float vLightDot;
-varying vec3 vTint;
 void main(void)
 {
 	vec4 texture = texture2D(tTexture, vTexCoord);
 	gl_FragColor = vec4(texture.rgb * mix(1.0, vLightDot * uShadeLight + uAmbientLight, texture.a), 1.0);
-	gl_FragColor.rgb+=vTint*(texture.rgb+.08);
 	gl_FragColor.r = pow(gl_FragColor.r, uGamma);
 	gl_FragColor.g = pow(gl_FragColor.g, uGamma);
 	gl_FragColor.b = pow(gl_FragColor.b, uGamma);
@@ -115,52 +105,18 @@ uniform mat4 uPerspective;
 attribute vec3 aPosition;
 attribute vec4 aTexCoord;
 attribute vec4 aLightStyle;
-attribute float aCavity;
 varying vec4 vTexCoord;
 varying vec4 vLightStyle;
-varying highp float vCavity;
-varying highp vec3 vWorld;
 void main(void)
 {
-	vWorld = uAngles*aPosition+uOrigin;
 	vec3 position = uViewAngles * (uAngles * aPosition + uOrigin - uViewOrigin);
 	gl_Position = uPerspective * vec4(position.xz, -position.y, 1.0);
 	vTexCoord = aTexCoord;
 	vLightStyle = aLightStyle;
-	vCavity = aCavity;
 }
 </script>
 <script type="x-shader/x-fragment" id="fshBrush">
-#ifdef GL_OES_standard_derivatives
-#extension GL_OES_standard_derivatives : enable
-#endif
-precision highp float;
-varying highp vec3 vWorld;
-uniform vec3 uViewOrigin;
-uniform vec4 uFinish;
-uniform float uEnhanced,uClock;
-float charge(vec2 p){
- vec2 a=floor(p),u=fract(p);u=u*u*(3.-2.*u);
- vec4 d=dot(a,vec2(71.1,97.3))+vec4(0.,71.1,97.3,168.4);
- vec4 r=fract(sin(d)*43758.54);
- return mix(mix(r.x,r.y,u.x),mix(r.z,r.w,u.x),u.y);
-}
-vec3 flux(vec2 q,float t){
- vec2 warp=vec2(charge(q*2.7+t*.21),charge(q*3.1-t*.27));
- vec2 p=q*4.+warp*2.;
- float f=0.;
- for(int i=0;i<5;i++){
-   float d=charge(p+vec2(.28,-.48)*t);
-   f+=abs(d-.5)*exp2(-float(i)*.78);
-   p=mat2(1.7,-1.23,1.23,1.7)*p+warp;
- }
- float rim=pow(clamp(max(abs(q.x),abs(q.y)),0.,1.),7.);
- float arcs=exp(-f*10.);
- return vec3(.018,.056,.21)+vec3(.22,.91,2.4)*(arcs*4.+rim*.38)+vec3(2.2,2.4,3.)*arcs*arcs;
-}
-
-uniform vec4 uLights[4],uColors[4],uWetMin[2],uWetMax[2];
-uniform sampler2D tDetail,tSurface;
+precision mediump float;
 uniform float uNativeWorld;
 uniform float uGamma;
 uniform sampler2D tTexture;
@@ -169,7 +125,6 @@ uniform sampler2D tDlight;
 uniform sampler2D tLightStyle;
 varying vec4 vTexCoord;
 varying vec4 vLightStyle;
-varying highp float vCavity;
 void main(void)
 {
 	if (uNativeWorld > 0.5) { gl_FragColor = vec4(0.0); return; }
@@ -181,50 +136,7 @@ void main(void)
 			texture2D(tLightStyle, vec2(vLightStyle.z, 0.0)).a,
 			texture2D(tLightStyle, vec2(vLightStyle.w, 0.0)).a)
 		* 43.828125) + texture2D(tDlight, vTexCoord.zw).a, texture.a), 1.0);
-	if(uEnhanced>0.5){
-        vec2 uv=vTexCoord.xy*uFinish.xy;
-        vec3 tile=texture2D(tDetail,uv).rgb;
-        vec3 relief=texture2D(tSurface,uv).rgb;
-        vec3 eye=normalize(uViewOrigin-vWorld);
-        vec3 n=vec3(0.,0.,1.);
-#ifdef GL_OES_standard_derivatives
-        n=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
-        if(dot(n,eye)<0.)n=-n;
-#endif
-        vec3 tangent=normalize(cross(abs(n.z)>.9?vec3(0.,1.,0.):vec3(0.,0.,1.),n));
-        vec3 bitangent=cross(n,tangent);
-        float reliefScale=.16+.64*uFinish.z;
-        vec3 normal=normalize(n+(tangent*(relief.r*2.-1.)+bitangent*(relief.g*2.-1.))*reliefScale);
-        float lum=dot(texture.rgb,vec3(.299,.587,.114));
-        float baked=dot(gl_FragColor.rgb,vec3(.299,.587,.114))/max(lum,.012);
-        vec3 base=mix(texture.rgb,tile*(.27+1.23*sqrt(lum)),uFinish.z);
-        float wet=0.;
-        for(int w=0;w<2;w++){
-            vec3 gap=max(max(uWetMin[w].xyz-vWorld,vWorld-uWetMax[w].xyz),0.);
-            float reach=1.-smoothstep(4.,62.,length(gap*vec3(1.,1.,1.35)));
-            wet=max(wet,reach*uWetMin[w].w);
-        }
-        wet*=smoothstep(.15,.80,tile.g+.10*sin(vWorld.z*.15));
-        wet=max(wet,smoothstep(.72,.97,n.z)*(.25+.55*charge(vWorld.xy*.03)));
-        relief.b=mix(relief.b,.16,wet);
-        base*=1.-.33*wet;
-        vec3 result=base*(vec3(.79,.84,.96)*baked+vec3(.11,.155,.235));
-        for(int i=0;i<4;i++){
-            vec3 delta=uLights[i].xyz-vWorld;float dist=length(delta);
-            vec3 l=delta/max(dist,.01);float att=max(0.,1.-dist/max(uLights[i].w,1.));att*=att;
-            float nl=max(0.,dot(normal,l));
-            float spec=pow(max(0.,dot(normal,normalize(eye+l))),mix(78.,10.,relief.b))*(1.-relief.b)*uFinish.w;
-            result+=uColors[i].rgb*att*(base*(.25+1.4*nl)+spec*.85);
-        }
-        float grazing=pow(1.-max(0.,dot(eye,normal)),3.);
-        result+=vec3(.11,.15,.17)*grazing*(1.-relief.b)*max(wet,uFinish.w);
-        result*=.93+.18*dot(normal,normalize(vec3(-.4,.28,.8)));
-        result=mix(result,vec3(.062,.092,.098),.22*smoothstep(220.,1200.,length(vWorld-uViewOrigin)));
-        result*=vCavity*mix(vec3(1.),vec3(1.20,.95,.73),smoothstep(1.02,1.18,vCavity));
-        gl_FragColor.rgb=mix(texture.rgb,result,texture.a);
-        if(uFinish.w>1.5)gl_FragColor.rgb=flux((vWorld.xz-vec2(1312.,-184.))/vec2(48.,80.),uClock);
-    }
-    gl_FragColor.r = pow(gl_FragColor.r, uGamma);
+	gl_FragColor.r = pow(gl_FragColor.r, uGamma);
 	gl_FragColor.g = pow(gl_FragColor.g, uGamma);
 	gl_FragColor.b = pow(gl_FragColor.b, uGamma);
 }
@@ -431,7 +343,6 @@ void main(void)
 precision mediump float;
 uniform float uGamma;
 uniform vec2 uTime;
-uniform vec2 uStorm;
 uniform sampler2D tSolid;
 uniform sampler2D tAlpha;
 varying vec2 vTexCoord;
@@ -439,13 +350,6 @@ void main(void)
 {
 	vec4 alpha = texture2D(tAlpha, vTexCoord + uTime.x);
 	gl_FragColor = vec4(mix(texture2D(tSolid, vTexCoord + uTime.y).rgb, alpha.rgb, alpha.a), 1.0);
- if(uStorm.x>.5){
-   float clouds=smoothstep(.22,.85,gl_FragColor.b);
-   float y=vTexCoord.y;
-   float bolt=abs(vTexCoord.x-.36+.11*sin(y*5.)+.035*sin(y*37.)+.014*sin(y*99.)+.006*sin(y*253.));
-   float strike=exp(-bolt*270.)+.36*exp(-bolt*26.);
-   gl_FragColor.rgb=mix(vec3(.055,.105,.19),vec3(.52,.67,.91),clouds)+uStorm.y*(.38+strike*2.);
- }
 	gl_FragColor.r = pow(gl_FragColor.r, uGamma);
 	gl_FragColor.g = pow(gl_FragColor.g, uGamma);
 	gl_FragColor.b = pow(gl_FragColor.b, uGamma);
@@ -505,42 +409,15 @@ uniform mat4 uPerspective;
 attribute vec3 aPosition;
 attribute vec2 aTexCoord;
 varying vec2 vTexCoord;
-varying highp vec3 vWorld;
 void main(void)
 {
-	vWorld = uAngles*aPosition+uOrigin;
 	vec3 position = uViewAngles * (uAngles * aPosition + uOrigin - uViewOrigin);
 	gl_Position = uPerspective * vec4(position.xz, -position.y, 1.0);
 	vTexCoord = aTexCoord;
 }
 </script>
 <script type="x-shader/x-fragment" id="fshTurbulent">
-precision highp float;
-varying highp vec3 vWorld;
-uniform vec3 uViewOrigin;
-uniform float uEnhanced,uLiquid,uTransmit,uClock;
-uniform vec4 uLamps[4],uTints[4];
-uniform sampler2D tWetMask;
-float charge(vec2 p){
- vec2 a=floor(p),u=fract(p);u=u*u*(3.-2.*u);
- vec4 d=dot(a,vec2(71.1,97.3))+vec4(0.,71.1,97.3,168.4);
- vec4 r=fract(sin(d)*43758.54);
- return mix(mix(r.x,r.y,u.x),mix(r.z,r.w,u.x),u.y);
-}
-vec3 flux(vec2 q,float t){
- vec2 warp=vec2(charge(q*2.7+t*.21),charge(q*3.1-t*.27));
- vec2 p=q*4.+warp*2.;
- float f=0.;
- for(int i=0;i<5;i++){
-   float d=charge(p+vec2(.28,-.48)*t);
-   f+=abs(d-.5)*exp2(-float(i)*.78);
-   p=mat2(1.7,-1.23,1.23,1.7)*p+warp;
- }
- float rim=pow(clamp(max(abs(q.x),abs(q.y)),0.,1.),7.);
- float arcs=exp(-f*10.);
- return vec3(.018,.056,.21)+vec3(.22,.91,2.4)*(arcs*4.+rim*.38)+vec3(2.2,2.4,3.)*arcs*arcs;
-}
-
+precision mediump float;
 uniform float uGamma;
 uniform float uTime;
 uniform sampler2D tTexture;
@@ -548,39 +425,7 @@ varying vec2 vTexCoord;
 void main(void)
 {
 	gl_FragColor = vec4(texture2D(tTexture, vTexCoord + vec2(sin(vTexCoord.t * 3.141593 + uTime), sin(vTexCoord.s * 3.141593 + uTime)) * 0.125).rgb, 1.0);
-	if(uEnhanced>.5 && uLiquid>1.5)gl_FragColor.rgb=flux((vWorld.xz-vec2(1312.,-368.))/40.,uClock);
-    if(uEnhanced>.5 && uLiquid<2.){
-        vec2 p=vWorld.xy;float t=uTime;
-        float swell=sin(dot(p,vec2(.015,-.021))+t);
-        vec2 slopes=vec2(cos(dot(p,vec2(.073,.051))+2.*t+swell),sin(dot(p,vec2(-.047,.113))-3.*t+.8*swell));
-        slopes+=.4*vec2(cos(.16*p.y-2.*t),sin(.193*p.x+t));
-        slopes+=.22*vec2(sin(dot(p,vec2(.22,-.31))+4.*t),cos(dot(p,vec2(.36,.25))-5.*t));
-        vec2 rip=p*.077;
-        float age=fract(charge(floor(rip))+uClock*1.8);
-        vec2 d=fract(rip)-.5;
-        float ring=length(d)-age*.46;
-        float exposed=texture2D(tWetMask,(p+vec2(1024.,768.))/vec2(3072.,4096.)).r*2040.-768.;
-        slopes+=step(exposed,vWorld.z+4.)*.83*d*sin(ring*115.)*exp(-abs(ring)*21.)*(1.-age);
-        slopes+=.21*vec2(sin(p.x*.9+4.*t),cos(p.y*.82+5.*t));
-        vec3 normal=normalize(vec3(slopes*mix(.21,.125,uLiquid),1.));
-        vec3 v=normalize(uViewOrigin-vWorld);
-        float fres=.06+.80*pow(1.-abs(dot(normal,v)),3.);
-        float glint=pow(max(0.,dot(reflect(-normalize(vec3(-.3,.5,.75)),normal),v)),18.);
-        vec3 fluid=mix(vec3(.045,.15,.17),vec3(.12,.18,.045),uLiquid);
-        vec3 under=fluid*(.55+1.6*gl_FragColor.g);
-        gl_FragColor.rgb=mix(under,vec3(.35,.47,.49),fres)+vec3(.70,.80,.76)*glint*mix(.28,.11,uLiquid);
-        vec3 reflected=reflect(-v,normal);
-        float crest=pow(max(0.,reflected.z),5.);
-        gl_FragColor.rgb+=vec3(.11,.18,.28)*crest*(1.-uLiquid*.63);
-        for(int i=0;i<4;i++){
-          vec3 delta=uLamps[i].xyz-vWorld;
-          float falloff=max(0.,1.-length(delta)/max(1.,uLamps[i].w*1.85));
-          float spark=pow(max(0.,dot(reflected,normalize(delta))),46.);
-          gl_FragColor.rgb+=uTints[i].rgb*falloff*falloff*(.07+spark*1.8);
-        }
-        gl_FragColor.a=mix(1.,.56+fres*.43,uTransmit);
-    }
-    gl_FragColor.r = pow(gl_FragColor.r, uGamma);
+	gl_FragColor.r = pow(gl_FragColor.r, uGamma);
 	gl_FragColor.g = pow(gl_FragColor.g, uGamma);
 	gl_FragColor.b = pow(gl_FragColor.b, uGamma);
 }
@@ -606,147 +451,7 @@ void main(void)
 	gl_FragColor = texture2D(tTexture, vTexCoord + vec2(sin(vTexCoord.t * 15.70796 + uTime) * 0.003125, sin(vTexCoord.s * 9.817477 + uTime) * 0.005));
 }
 </script>
-<output id="frame-rate" hidden aria-label="Frame rate"></output>
-<div class="touch">
-  <div id="look"></div>
-  <div id="pad" aria-label="Movement stick"><i></i></div>
-  <div id="actions">
-    <button class="fire" data-cmd="+attack" aria-label="Fire and aim">Fire</button>
-    <button data-cmd="+jump">Jump</button>
-    <button data-cmd="impulse 10">Weapon</button>
-  </div>
-</div>
-<style>
-#frame-rate{position:fixed;right:max(62px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));padding:6px 8px;color:#fff;background:#080e13c9;font:12px monospace;pointer-events:none}
-#frame-rate:empty{display:none}
-.touch{display:none}
-@media(pointer:coarse){
-  .touch{display:block;touch-action:none;user-select:none;-webkit-touch-callout:none}
-  .touch button{color:white;background:#202326bb;border:1px solid #ffffff73;font:600 12px system-ui;min-width:52px;min-height:52px;border-radius:50%;touch-action:none}
-  .touch button:active{background:#a75d37e6}
-  #look{position:fixed;inset:0 0 0 34%;touch-action:none}
-  #pad,#actions{position:fixed;bottom:calc(max(48px,12vh) + env(safe-area-inset-bottom))}
-  #pad{left:calc(16px + env(safe-area-inset-left));width:102px;height:102px;border-radius:50%;border:1px solid #fff6;background:#13191877;display:grid;place-items:center;touch-action:none}
-  #pad i{width:37px;height:37px;background:#d3d9ceaa;border-radius:50%;pointer-events:none}
-  #actions{right:calc(14px + env(safe-area-inset-right));display:grid;grid-template-columns:repeat(2,1fr);justify-items:center;gap:8px;pointer-events:none}
-  #actions button{pointer-events:auto}
-  #actions .fire{grid-column:2;width:70px;height:70px;border-color:#ffc39daa;background:#6c3928bb}
-}
-</style>
-<script type="x-shader/x-vertex" id="vshFittings">
-precision highp float;
-uniform vec3 uViewOrigin;
-uniform mat3 uViewAngles;
-uniform mat4 uPerspective;
-attribute vec3 aPosition;
-attribute vec3 aNormal,aColor; varying vec3 vColor; void main(){vec3 p=uViewAngles*(aPosition-uViewOrigin); gl_Position=uPerspective*vec4(p.xz,-p.y,1.);
-vec3 eye=normalize(uViewOrigin-aPosition);
-vec3 light=normalize(vec3(-.35,.48,.78));
-float sheen=pow(max(0.,dot(aNormal,normalize(eye+light))),18.);
-vColor=aColor*(.46+.64*max(dot(aNormal,light),0.))*vec3(.83,.96,1.16)+vec3(.16,.22,.31)*sheen*min(1.,aColor.g*2.7);
-if(max(aColor.b,aColor.r)>1.)vColor=aColor;
-}</script>
-<script type="x-shader/x-fragment" id="fshFittings">precision mediump float; varying vec3 vColor; uniform float uDepthOnly; void main(){gl_FragColor=vec4(vColor,1.)*(1.-uDepthOnly);}</script>
-<script type="x-shader/x-vertex" id="vshAir">
-precision highp float;
-uniform vec3 uViewOrigin;
-uniform mat3 uViewAngles;
-uniform mat4 uPerspective;
-attribute vec3 aPosition;
-attribute vec2 aCoord;attribute vec4 aTint;varying vec2 uv; varying vec4 tint;void main(){vec3 p=uViewAngles*(aPosition-uViewOrigin); gl_Position=uPerspective*vec4(p.xz,-p.y,1.);uv=aCoord; tint=aTint;}</script>
-<script type="x-shader/x-fragment" id="fshAir">precision mediump float; varying vec2 uv; varying vec4 tint; uniform float uTime;
-void main(){
- float r=dot(uv,uv);if(r>=1.)discard;
- float envelope=1.-smoothstep(.0,1.,r);
- float shape=tint.a<0.?(.65+.35*sin(uv.x*9.+sin(uv.y*8.+uTime)+uTime)):exp(-4.*r);
- gl_FragColor=vec4(tint.rgb,envelope*shape*abs(tint.a));
-}</script>
-<script type="x-shader/x-vertex" id="vshRain">
-precision highp float;
-uniform vec3 uViewOrigin;
-uniform mat3 uViewAngles;
-uniform mat4 uPerspective;
-uniform vec2 uWeather;
-attribute vec4 aColumn;
-attribute vec2 aSeed;
-varying vec4 tint;
-void main(){
- float h=aColumn.w-aColumn.z, t=uWeather.x;
- float age=fract(aSeed.x+t*(465.+220.*aSeed.x)/h);
- float tail=aSeed.y, impact=step(.94,age);
- float height=min(h,(1.-age)*h+(1.-tail)*mix(13.,2.,impact));
- float wind=sin(t*.72+aColumn.y*.006);
- vec2 drift=vec2(2.4,wind)*(1.-age-tail*.55)+vec2(wind*.52,0.);
- vec3 pt=vec3(aColumn.xy+drift,aColumn.z+height);
- vec3 p=uViewAngles*(pt-uViewOrigin);
- gl_Position=uPerspective*vec4(p.xz,-p.y,1.);
- tint=vec4(vec3(.58,.77,1.)+.38*uWeather.y,(.05+.19*tail+.15*impact)*(1.-smoothstep(430.,910.,length(p))));
-}
-</script>
-<script type="x-shader/x-fragment" id="fshRain">
-precision mediump float;
-varying vec4 tint;
-void main(){gl_FragColor=tint;}
-</script>
-<script type="x-shader/x-vertex" id="vshEmbers">
-precision highp float;
-uniform vec3 uViewOrigin;
-uniform mat3 uViewAngles;
-uniform mat4 uPerspective;
-uniform vec4 uBurst;
-uniform vec2 uSize;
-attribute vec4 aRandom;
-varying vec4 tint;
-varying float smoke;
-varying vec3 plumeState;
-void main(){
- float age=uBurst.w,blast=uSize.x,scale=.24+.76*blast;
- float life=mix(.26,1.26,aRandom.w)*scale+.14;
- float f=clamp(age/life,0.,1.);
- vec3 dir=aRandom.xyz;
- smoke=step(.73,aRandom.w);
- plumeState=vec3(f,aRandom.w,blast);
- vec3 spark=dir*(age*(153.+166.*aRandom.w)*scale)-vec3(0.,0.,125.*age*age);
- vec3 plume=dir*(5.+54.*sqrt(f))*scale+vec3(0.,0.,f*56.*scale);
- // A low dust front expands separately from rising, cooling eddies.
- if(blast>.5 && aRandom.w>.925){
-   plume=vec3(normalize(dir.xy)*(4.+79.*sqrt(f)),dir.z*3.-8.);
-   plumeState.z=2.;
- }
- vec3 p=uViewAngles*(uBurst.xyz+mix(spark,plume,smoke)-uViewOrigin);
- gl_Position=uPerspective*vec4(p.xz,-p.y,1.);
- float diameter=mix(1.15,scale*(13.+f*58.),smoke);
- gl_PointSize=clamp(diameter*uSize.y/max(4.,p.y),1.,144.);
- vec3 fire=mix(vec3(1.,.92,.58),vec3(1.,.21,.02),smoothstep(.0,.36,f));
- vec3 dust=mix(fire,vec3(.18,.19,.23),smoothstep(.09,.39,f));
- tint=vec4(mix(fire,dust,smoke),(1.-f)*mix(.95,.33,smoke));
-}
-</script>
-<script type="x-shader/x-fragment" id="fshEmbers">
-precision mediump float;
-varying vec4 tint;
-varying float smoke;
-varying vec3 plumeState;
-void main(){
- vec2 uv=gl_PointCoord*2.-1.;
- float r=dot(uv,uv);
- if(r>=1.)discard;
- float a=1.-smoothstep(.04,1.,r);
- if(smoke<.5){gl_FragColor=vec4(tint.rgb,tint.a*a);return;}
- float age=plumeState.x,seed=plumeState.y*69.;
- vec2 p=uv*4.+vec2(seed,age*8.);
- float eddy=sin(p.x+cos(p.y*1.3))*sin(p.y+sin(p.x*1.9));
- p=p*2.7+eddy*1.4;
- eddy+=.49*sin(p.x+seed)*cos(p.y)+.24*sin(p.y*2.41)*sin(p.x*2.52);
- float density=1.-smoothstep(.14,1.,r+.22*eddy);
- float heat=1.-smoothstep(.11,.47,age+.25*r+.115*eddy);
- vec3 coal=vec3(.105,.092,.093)+.07*eddy;
- vec3 hot=mix(vec3(1.,.16,.012),vec3(1.,.94,.57),smoothstep(.42,.94,heat));
- vec3 radiance=mix(coal,hot,smoothstep(.03,.44,heat));
- if(plumeState.z>1.5)radiance=vec3(.46,.34,.28);
- if(plumeState.z<.5)radiance=mix(coal,tint.rgb,.67);
- gl_FragColor=vec4(radiance,density*a*(1.-age)*(plumeState.z>1.5?.24:.81));
-}
-</script>
-<script src="storm.js"></script><script src="sculpt.js"></script><script src="level-art.js"></script><script src="world-gpu.js"></script><script src="bridge.js"></script></body>
+<div class="touch"><div id="look"></div><div id="pad" aria-label="Movement stick"><i></i></div><div id="actions"><button data-cmd="+attack">Fire</button><button data-cmd="+jump">Jump</button><button data-cmd="impulse 10">Weapon</button></div></div>
+<style>.touch{display:none}@media(pointer:coarse){.touch{display:block;touch-action:none}.touch button{color:white;background:#20232699;border:1px solid #fff6;padding:13px;border-radius:4px;touch-action:none;user-select:none}#look{position:fixed;inset:0 0 0 38%;touch-action:none}#pad,#actions{position:fixed;bottom:15%;display:grid;grid-template-columns:repeat(3,1fr);gap:3px}#pad{left:4%;width:92px;height:92px;border-radius:50%;border:1px solid #fff6;background:#13191866;display:grid;place-items:center;touch-action:none}#pad i{width:37px;height:37px;background:#d3d9ce77;border-radius:50%;pointer-events:none}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}#actions{right:3%}}</style>
+<script src="world-gpu.js"></script><script src="bridge.js"></script></body>
 </html>

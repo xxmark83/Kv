@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.pak
+*.bsp
+*.zip
+private/
+public/decoder/
+__pycache__/

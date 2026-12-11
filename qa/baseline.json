@@ -1,0 +1,148 @@
+{
+  "archive": "35a9c55e5e5a284a159ad2a62e0e8def23d829561fe2f54eb402dbc0a9a946af",
+  "entries": 339,
+  "bsp": "7b7061ec63c3e8ecb9c0e0a8075f18823efea6578666d57d601c191bcaf16c26",
+  "version": 29,
+  "lumps": [
+    {
+      "name": "entities",
+      "offset": 794724,
+      "length": 26284,
+      "count": 26284
+    },
+    {
+      "name": "planes",
+      "offset": 124,
+      "length": 36200,
+      "count": 1810
+    },
+    {
+      "name": "textures",
+      "offset": 821008,
+      "length": 544168,
+      "count": 544168
+    },
+    {
+      "name": "vertices",
+      "offset": 79192,
+      "length": 88296,
+      "count": 7358
+    },
+    {
+      "name": "visibility",
+      "offset": 753880,
+      "length": 40843,
+      "count": 40843
+    },
+    {
+      "name": "nodes",
+      "offset": 167488,
+      "length": 66000,
+      "count": 2750
+    },
+    {
+      "name": "texinfo",
+      "offset": 233488,
+      "length": 19560,
+      "count": 489
+    },
+    {
+      "name": "faces",
+      "offset": 253048,
+      "length": 110320,
+      "count": 5516
+    },
+    {
+      "name": "lightmaps",
+      "offset": 585288,
+      "length": 168590,
+      "count": 168590
+    },
+    {
+      "name": "clipnodes",
+      "offset": 363368,
+      "length": 43264,
+      "count": 5408
+    },
+    {
+      "name": "leaves",
+      "offset": 36324,
+      "length": 42868,
+      "count": 1531
+    },
+    {
+      "name": "marksurfaces",
+      "offset": 406632,
+      "length": 14146,
+      "count": 7073
+    },
+    {
+      "name": "edges",
+      "offset": 527588,
+      "length": 53988,
+      "count": 13497
+    },
+    {
+      "name": "surfedges",
+      "offset": 420780,
+      "length": 106808,
+      "count": 26702
+    },
+    {
+      "name": "models",
+      "offset": 581576,
+      "length": 3712,
+      "count": 58
+    }
+  ],
+  "classes": {
+    "worldspawn": 1,
+    "info_player_start": 1,
+    "light": 190,
+    "light_fluorospark": 2,
+    "func_door": 14,
+    "light_fluoro": 6,
+    "item_armor1": 1,
+    "monster_army": 34,
+    "func_button": 6,
+    "func_plat": 2,
+    "weapon_nailgun": 2,
+    "func_door_secret": 7,
+    "trigger_once": 10,
+    "item_spikes": 3,
+    "trigger_multiple": 7,
+    "item_artifact_super_damage": 1,
+    "trigger_teleport": 1,
+    "item_health": 14,
+    "weapon_rocketlauncher": 1,
+    "weapon_grenadelauncher": 1,
+    "item_rockets": 4,
+    "info_teleport_destination": 1,
+    "weapon_supernailgun": 1,
+    "weapon_supershotgun": 2,
+    "item_shells": 4,
+    "trigger_counter": 1,
+    "info_player_deathmatch": 5,
+    "item_artifact_invulnerability": 1,
+    "monster_dog": 8,
+    "item_artifact_envirosuit": 1,
+    "path_corner": 14,
+    "trigger_secret": 6,
+    "misc_explobox": 1,
+    "trigger_changelevel": 1,
+    "item_armor2": 1,
+    "ambient_comp_hum": 4,
+    "info_intermission": 4,
+    "info_player_coop": 3,
+    "func_wall": 2,
+    "ambient_drone": 1
+  },
+  "bounds": [
+    -607,
+    -431,
+    -607,
+    1519,
+    3071,
+    287
+  ]
+}

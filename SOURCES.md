@@ -20,9 +20,6 @@ Archiv obsahuje LICINFO.TXT a SLICNSE.TXT v RESOURCE.1. Licence umožňuje hrát
 | WebGPU, TSL a generátory základních primitiv | Three.js 0.180.0 | MIT, public/licenses/three.txt |
 | Dekódování ZIP/LHA | libarchive.js 2.0.2, WASM libarchive, comlink | MIT wrapper, libarchive BSD a licence jednotlivých komponent, Apache-2.0 comlink |
 | Ocel a beton | tools/materials.py, generované v tomto projektu | 2 sady po 3 mapách, 1024², JPEG. Žádné získané herní textury. |
-| Povrchy E1M1 | tools/surface_tiles.py, vlastní generátor s pevným seedem, NumPy a Pillow | 4 původní sady po 2 PNG mapách v 512². Barva a společná mapa normály XY a drsnosti. |
-| Klenuté niky, opěry, poškozené stupně a dlažba | public/runtime/sculpt.js | Vlastní procedurální geometrie z rovinných řezů a profilů. Zdrojová textura a osvětlení jsou vzorkovány za běhu ze vstupní BSP plochy. |
-| Zaoblení, potrubí, pára a osvětlení | public/runtime/level-art.js a shadery rendereru | Vlastní procedurální geometrie a efekty, umístěné při načtení scény. |
 | Komora, prstenec, lávka a kabeláž | src/chamber.ts | Procedurální vlastní geometrie, sloučená podle materiálů. Bez samostatných LOD v tomto milníku. |
 | Hra, zvuky a animace | Původní PAK z přibaleného archivu | Proprietární data, čtena za běhu v prohlížeči. |
 | Šest referenčních screenshotů | sources v uživatelově references/manifest.json | Pouze studium kompozice a osvětlení. |

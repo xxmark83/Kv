@@ -59,7 +59,7 @@ IN.Shutdown = function()
 
 IN.MouseMove = function()
 {
-	if (IN.mouse_avail !== true && !IN.freelook)
+	if (IN.mouse_avail !== true)
 		return;
 
 	var mouse_x, mouse_y;
@@ -79,7 +79,7 @@ IN.MouseMove = function()
 	mouse_y *= CL.sensitivity.value;
 
 	var strafe = CL.kbuttons[CL.kbutton.strafe].state & 1;
-	var mlook = IN.freelook ? 1 : CL.kbuttons[CL.kbutton.mlook].state & 1;
+	var mlook = CL.kbuttons[CL.kbutton.mlook].state & 1;
 	var angles = CL.state.viewangles;
 
 	if ((strafe !== 0) || ((CL.lookstrafe.value !== 0) && (mlook !== 0)))
@@ -92,7 +92,7 @@ IN.MouseMove = function()
 
 	if ((mlook !== 0) && (strafe === 0))
 	{
-		angles[0] += (CL.m_pitch.value || (IN.freelook ? 0.022 : 0)) * mouse_y;
+		angles[0] += CL.m_pitch.value * mouse_y;
 		if (angles[0] > 80.0)
 			angles[0] = 80.0;
 		else if (angles[0] < -70.0)
@@ -117,18 +117,15 @@ IN.Move = function()
 IN.onclick = function()
 {
 	if (document[IN.pointerLockElement] !== this)
-	{
-		const request = this[IN.requestPointerLock]();
-		request?.catch(() => {});
-	}
+		this[IN.requestPointerLock]();
 };
 
 IN.onmousemove = function(e)
 {
 	if (document[IN.pointerLockElement] !== VID.mainwindow)
 		return;
-	IN.mouse_x += e[IN.movementX] || 0;
-	IN.mouse_y += e[IN.movementY] || 0;
+	IN.mouse_x += e[IN.movementX];
+	IN.mouse_y += e[IN.movementY];
 };
 
 IN.onpointerlockchange = function()

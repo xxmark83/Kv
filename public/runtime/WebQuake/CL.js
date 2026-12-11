@@ -739,7 +739,6 @@ CL.AllocDlight = function(key)
 	dl.decay = 0.0;
 	dl.minlight = 0.0;
 	dl.key = key;
-	dl.muzzle = false;
 	return dl;
 };
 
@@ -867,7 +866,6 @@ CL.RelinkEntities = function()
 			];
 			dl.radius = 200.0 + Math.random() * 32.0;
 			dl.minlight = 32.0;
-			dl.muzzle = true;
 			dl.die = CL.state.time + 0.1;
 		}
 		if ((ent.effects & Mod.effects.brightlight) !== 0)

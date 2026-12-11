@@ -284,7 +284,11 @@ SCR.UpdateScreen = function()
 	var elem = document.documentElement;
 	var width = (elem.clientWidth <= 320) ? 320 : elem.clientWidth;
 	var height = (elem.clientHeight <= 200) ? 200 : elem.clientHeight;
-	var pixelRatio = Math.min(Math.max(1, window.devicePixelRatio || 1), SCR.pixelRatioLimit ?? Infinity);
+	var pixelRatio;
+	if (window.devicePixelRatio >= 1.0)
+		pixelRatio = window.devicePixelRatio;
+	else
+		pixelRatio = 1.0;
 	if ((VID.width !== width) || (VID.height !== height) || (SCR.devicePixelRatio !== pixelRatio) || (Host.framecount === 0))
 	{
 		VID.width = width;

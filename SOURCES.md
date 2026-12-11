@@ -27,3 +27,10 @@ Archiv obsahuje LICINFO.TXT a SLICNSE.TXT v RESOURCE.1. Licence umožňuje hrát
 [Zdroj portu](https://github.com/SiPlus/WebQuake/tree/917617ffdfe42fa9dca41bf1762f16a2e71f2d7b) · [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) · [libarchive](https://github.com/libarchive/libarchive/blob/master/COPYING)
 
 Nové části projektu a změny portu se poskytují pod GNU GPL v2. Převzaté komponenty si ponechávají své licence. Zdrojový ZIP obsahuje zdroje, lockfile, generátor materiálů a artefakty sestavení.
+
+## Cinematic Storm
+
+- Nová konstrukce menu, programy TSL a WGSL, modelované výztuhy, svítidla a syntetické zvukové vrstvy vznikly v projektu. Zdrojový obrázek slouží pouze k porovnání. V balíčku se nepoužívá jako textura.
+- Renderovací moduly, opravy vstupů a sady `public/materials/world` vycházejí z historie téhož projektu (97442d8). Čtyři sady mají po dvou souborech PNG 512². Znovu je vytvoří `python3 tools/surface_tiles.py`.
+- Sdílenou 2048² mapu koroze, vlhkosti a reliéfu v `public/materials/weathering.jpg` reprodukuje `python3 tools/weathering.py`. Oba generátory vyžadují NumPy a Pillow.
+- Změny enginu a vlastní materiály zůstávají pod GPL v2 projektu. Licence shareware se tím nemění. Větev nepřidává herní archiv, vybalené modely, PAK, BSP ani snímky z původní hry. Distribuci celého existujícího projektu a případné veřejné vystavení hry posuzujte podle přiložené licence zvlášť.

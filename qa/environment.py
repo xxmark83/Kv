@@ -1,0 +1,73 @@
+"""Capture matched E1M1 cameras with and without enhanced art in desktop Chromium."""
+import argparse
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('output', type=Path, help='Local directory for the original game screenshots')
+parser.add_argument('--url', default='http://127.0.0.1:3000')
+args = parser.parse_args()
+args.output.mkdir(parents=True, exist_ok=True)
+# Spawn, a bank above the main pool, and the original intermission camera placements.
+cameras = {
+    'spawn': ([480, -352, 96], [0, 90, 0]),
+    'water': ([187, 1206, -258], [20, 90, 0]),
+    'bridge': ([-112, 704, 56], [20, 45, 0]),
+    'courtyard': ([-208, 2736, 192], [20, 225, 0]),
+    'service': ([240, 2664, 104], [20, 120, 0]),
+    'exit': ([1376, 1936, 64], [20, 135, 0]),
+}
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(args=['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader',
+                                       '--use-angle=swiftshader', '--disable-gpu-watchdog'])
+    page = browser.new_page(viewport={'width': 960, 'height': 600})
+    page.add_init_script(path=str(Path(__file__).with_name('offscreen.js')))
+    page.goto(args.url)
+    page.click('#new')
+    page.wait_for_function("!document.querySelector('#game').hidden && !document.querySelector('dialog').open",
+                           timeout=90000)
+    world = page.frames[1]
+    world.wait_for_function('window.worldGPU?.frames>4 && !worldGPU.lost && CL.cls.signon===4')
+    world.wait_for_function("Host.realtime>1.3 && SCR.con_current===0", timeout=60000)
+    counts = world.evaluate("""() => {
+      Host.Frame=()=>{};
+      window.spawnView=[R.refdef.vieworg.slice(),R.refdef.viewangles.slice()];
+      SCR.con_current=0;
+      Key.dest.value=Key.dest.game;
+      const render=R.RenderView;
+      R.RenderView=()=>{
+        R.refdef.vieworg=window.camera[0].slice();
+        R.refdef.viewangles=window.camera[1].slice();
+        render();
+      };
+      const draw=gl.drawArrays.bind(gl);
+      gl.drawArrays=(...args)=>{
+        const p=GL.currentProgram;
+        if(p?.identifier==='Turbulent' && gl.getUniform(p.program,p.uTransmit)>.5)window.waterDraws++;
+        draw(...args);
+      };
+      return LevelArt.counts;
+    }""")
+    assert counts['corners'] and counts['conduits'] and counts['fixtures'], counts
+    print(counts, flush=True)
+    for name, camera in cameras.items():
+        for enhanced in (False, True):
+            stats = world.evaluate("""async ([camera,enhanced,spawn])=>{
+              window.camera=spawn?window.spawnView:camera;
+              LevelArt.enabled=enhanced;
+              R.oldviewleaf=null;
+              R.drawviewmodel.value=Number(spawn);
+              window.waterDraws=0;
+              const start=worldGPU.frames;
+              SCR.UpdateScreen();
+              await captureGPUFrame();
+              return {frames:worldGPU.frames-start,waterDraws,glError:gl.getError(),lost:!!worldGPU.lost};
+            }""", [camera, enhanced, name == 'spawn'])
+            assert stats['frames'] == 1 and not stats['lost'] and not stats['glError'], stats
+            if name == 'water':
+                assert (stats['waterDraws'] > 0) == enhanced, stats
+            label = 'after' if enhanced else 'before'
+            page.screenshot(path=str(args.output / f'{name}-{label}.jpg'), quality=94)
+        print(name, stats, flush=True)
+    browser.close()

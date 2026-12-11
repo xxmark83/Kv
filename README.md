@@ -10,7 +10,7 @@ První hratelná implementace E1M1 a samostatná studie průmyslové brány pro 
 
 WASD ovládá pohyb, klik do hry zachytí myš, levé tlačítko střílí, mezerník skáče a číselné klávesy mění zbraň. Esc otevře pauzu, uložení, načtení a restart. Pozice je uložena v localStorage stejného webového původu. Dotyková verze má analogovou páčku pro pohyb, pravou plochu pro rozhlížení a akční tlačítka. Standardní gamepad používá levou a pravou páčku, RT pro střelbu, A pro skok a RB pro další zbraň.
 
-**Inspect chamber** umožňuje tažením obhlížet vlastní studijní scénu. V nastavení se mění obtížnost, FOV, hlasitost, citlivost, rozlišení studie a pohyb kamery. Přepínač **WebGPU world surfaces** umožňuje srovnání s referenčním vykreslením E1M1 při příštím spuštění.
+**Inspect chamber** umožňuje tažením obhlížet vlastní studijní scénu. V nastavení se mění obtížnost, FOV, hlasitost, citlivost, rozlišení studie a pohyb kamery. **Enhanced level materials and effects** přepíná novou výtvarnou vrstvu při příštím spuštění hry. **WebGPU world surfaces** vybírá backend pro pevné povrchy mapy. Obě volby jsou nezávislé.
 
 ## Architektura
 
@@ -18,7 +18,9 @@ WASD ovládá pohyb, klik do hry zachytí myš, levé tlačítko střílí, meze
 - `public/runtime/WebQuake` poskytuje port enginu, server, QuakeC VM, predikci klienta, kolize, zvuky a původní animace. `bridge.js` připojí read-only soubory v paměti a spustí `map e1m1`. Pevný krok této integrace je 1/72 s. Mezivýsledky simulace při dohánění času nevyžadují nový snímek. Časování nebylo porovnáno s DOS verzí po jednotlivých ticích.
 - `world-gpu.js` a `world.wgsl` kreslí neprůhledné povrchy světa z rozsahů vrcholů zvolených originálním BSP/PVS. Čtou skutečné paletové mipmapy, atlas osvětlení, animované světelné styly, kameru a dynamický lightmap kanál. V druhém canvasu WebGL zachová hloubku světa pro správné zakrytí nepřátel a vykreslí modely, pohyblivé objekty, kapaliny, částice a HUD. Podvodní deformaci obsluhuje celý referenční průchod. Tato smíšená cesta vyžaduje oba kontexty a dosud zdvojuje část geometrické práce.
 - `src/chamber.ts` vytváří halu, segmentovaný prstenec, šrouby, vedení, servisní lávku, mlžné sprites a světelné filamenty. Geometrii seskupuje podle materiálu. Three.js WebGPURenderer používá TSL pro energetické pole. Barevné, normálové a drsnostní mapy vznikají ze stejného reprodukovatelného generátoru. Při ztrátě zařízení se menu pokusí obnovit přes WebGL 2. Při výpadku pouze nativní vrstvy světa přebírá její práci referenční renderer.
-- Nezávislá hala představuje výtvarnou studii. V E1M1 zůstává původní obsah. Vývoj nové sady výtvarných assetů a oprávnění k odvozenému zpracování jsou otevřené. Vizuální a výkonové cíle AAA nejsou splněny.
+- V hratelném E1M1 renderer vrství čtyři nové sady povrchů přes původní materiály. Ocelové panely, protiskluzové podlahy, kryty strojů a vrstevnatá skála mají samostatný reliéf a drsnost. Povrchy kolem kapalin tmavnou a zachytávají odlesky. Blízké zdroje světla přebírají umístění ze skutečných svítidel.
+- `level-art.js` staví zaoblené profily ze společných hran statických BSP ploch a zavěšuje potrubí pod dostatečně velké stropní díly. Hladina vody kombinuje pohyblivé normály, odlesk závislý na úhlu a průhlednost do vykresleného podvodního prostoru. Jemné světelné záře a pára se kreslí s hloubkovým testem. Geometrie, materiály a efekty existují pouze ve vykreslovací vrstvě.
+- Lokální snímky šesti shodných kamer před a po zapnutí detailů pořídí `python3 qa/environment.py /cesta/ke/snimkum` při běžícím náhledu s Chromium a Playwright. Test zahrnuje skutečné zpracování obou shaderů, kontrolu GPU zařízení a vykreslení průhledné vody.
 
 ## Ověření
 

@@ -54,3 +54,22 @@ Samostatný test qa/touch.py spustil hru z PAKu při emulovaném viewportu 844 �
 ## Automatické spuštění přibalené distribuce
 
 V čistém kontextu Chromium načetlo New game archiv z /shareware/quake106.zip a otevřelo maps/e1m1.bsp bez volby souboru. Po uložení a obnovení stránky prošlo Load saved game i test tajemství a koncového triggeru. V samostatném testu dotykového rozhraní se hráč pohnul z (480; −352; 88) na (480; −244,875; 72) a po výstřelu poklesla munice z 25 na 24.
+
+## Další iterace hratelného E1M1
+
+Předchozí tabulka zaznamenává první milník. V této iteraci jsme porovnali skutečný obraz šesti kamer při vypnutých a zapnutých detailech. Hra otevřela přibalený shareware bez uživatelského importu. Test použil WebGPU texturu s odečtem pixelů a hardwarové rozhraní WebGL pro zbývající vrstvy na softwarovém adaptéru Chromia.
+
+| Pohled | Pozorování |
+| --- | --- |
+| Spawn | U plechových panelů jsou čitelné spáry a upevnění. Spoje stěn s podlahou mají zaoblený profil. Průchod a zaměřovací linie zůstávají volné. |
+| Most | Okraje mostu mají zakulacené kovové lemy. Nová skála má vrstvení a mech, poblíž vody je tmavší. |
+| Hladina | Úhel pohledu mění podíl odlesku a průhlednosti. Kontrola zachytila tři vykreslovací příkazy průhledné vody z břehu. Podvodní geometrii vybírá renderer z viditelnosti skutečných propojených vodních prostorů. |
+| Nádvoří | Barevné světlo skutečných svítidel dopadá na povrchy, zejména na podlahu u stěn. |
+| Servisní část | Kyselina má vlastní zakalenou barvu a klidnější odlesk. Průhlednost je zapnuta u čisté vody. |
+| Závěrečný pohled | Hrany rámů a ochozů se odlišují od hlubokého stínu. Svítidla a záře respektují hloubku scény. |
+
+V načtené mapě vzniklo 3 073 zaoblených spojů, 48 dvojic stropních rozvodů a šest míst s párou. Renderer našel 64 světelných ploch pro lokální osvětlení, vybere až čtyři blízké zdroje. Přidané tvarové detaily mají dohromady 41 484 trojúhelníků před ořezem podle viditelnosti. Všech dvanáct testovacích snímků prošlo kontrolou WebGL bez chyby a WebGPU bez ztráty zařízení.
+
+Desktopový scénář znovu ověřil pohyb, uložení a následné načtení po obnově stránky, skutečný trigger tajemství a koncový trigger. Dotykový scénář přes WebGL změnil pozici a snížil munici z 25 na 24. Kontrola PAK/BSP a manifestu původního E1M1 prošla. Automatizace nepokrývá nepřerušený ruční průchod a měření na fyzickém iPhonu nebo MacBooku.
+
+Hlavní prostorové členění je stále pravoúhlé podle originálu. Nová geometrie změkčuje lokální siluetu rámů a spojů. Scéna si zachovává opakování některých povrchů a původní modely zbraní i nepřátel. Odlesky kapalin jsou aproximované, pára používá průhledné plochy. Celkový vzhled má nadále rezervy vůči cílové AAA produkci.

@@ -29,9 +29,9 @@ class WorldGPU {
     this.context.configure({device,format:this.format,alphaMode:'opaque'});
     device.lost.then(()=>{this.lost=true;this.canvas.hidden=true;notify('graphics',{name:'WebGL reference · GPU disconnected'});});
     device.addEventListener('uncapturederror',e=>{this.lost=true;this.canvas.hidden=true;console.error(e.error.message);notify('graphics',{name:'WebGL reference'});});
-    this.uniform=device.createBuffer({size:80,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+    this.uniform=device.createBuffer({size:288,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
     this.styles=device.createBuffer({size:256,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
-    this.styleValues=new Float32Array(64);this.view=new Float32Array(20);
+    this.styleValues=new Float32Array(64);this.view=new Float32Array(72);
     this.sampler=device.createSampler({addressModeU:'repeat',addressModeV:'repeat',minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'});
     this.assets=[];
   }
@@ -50,6 +50,18 @@ class WorldGPU {
       {binding:0,resource:{buffer:this.uniform}},{binding:1,resource:this.sampler},{binding:2,resource:chart.createView()},
       {binding:3,resource:{buffer:this.styles}},{binding:4,resource:this.dynamic.createView()}]});
     this.materials=new Map();
+    const finishes=new Map();
+    for(const [name,tile] of LevelArt.tiles){
+      finishes.set(name,[tile.color,tile.surface].map(levels=>{
+        const size=Math.sqrt(levels[0].length/4);
+        const map=this.texture(size,size,'rgba8unorm',levels.length);
+        levels.forEach((rgba,level)=>{
+          const width=size>>level;
+          this.device.queue.writeTexture({texture:map,mipLevel:level},rgba,{bytesPerRow:width*4},[width,width]);
+        });
+        return map.createView();
+      }));
+    }
     for(const tex of model.textures){
       if(!tex.gpuMips)continue;
       const t=this.texture(tex.width,tex.height,'rgba8unorm',4);
@@ -58,7 +70,14 @@ class WorldGPU {
         for(let i=0;i<rgba.length;i++){const idx=indices[i];rgba[i]=VID.d_8to24table[idx]|(idx<224?0xff000000:0);}
         this.device.queue.writeTexture({texture:t,mipLevel:level},rgba,{bytesPerRow:w*4},[w,h]);
       });
-      this.materials.set(tex,this.device.createBindGroup({layout:this.pipeline.getBindGroupLayout(1),entries:[{binding:0,resource:t.createView()}]}));
+      const view=t.createView();
+      const [family,blend]=LevelArt.profile(tex.name);
+      const [tile,relief]=finishes.get(family)??[view,view];
+      const params=this.device.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+      this.assets.push(params);
+      this.device.queue.writeBuffer(params,0,new Float32Array([tex.width/112,tex.height/112,blend,Number(family!=='rock')]));
+      this.materials.set(tex,this.device.createBindGroup({layout:this.pipeline.getBindGroupLayout(1),entries:[
+        {binding:0,resource:view},{binding:1,resource:tile},{binding:2,resource:relief},{binding:3,resource:{buffer:params}}]}));
     }
   }
   render(model){
@@ -72,6 +91,9 @@ class WorldGPU {
     Object.assign(this.canvas.style,{display:'block',left:rect.x+'px',top:rect.y+'px',width:rect.width+'px',height:rect.height+'px'});
     this.view.set(R.refdef.vieworg,0);this.view.set(R.vright,4);this.view.set(R.vup,8);this.view.set(R.vpn,12);
     this.view.set([R.perspective[0],R.perspective[5],V.gamma.value,Number(!R.flashblend.value)],16);
+    this.view[20]=Number(LevelArt.enabled);
+    this.view.set(LevelArt.lights,24);this.view.set(LevelArt.colors,40);
+    this.view.set(LevelArt.wetMin,56);this.view.set(LevelArt.wetMax,64);
     for(let i=0;i<64;i++)this.styleValues[i]=R.lightstylevalue[i]*43.828125/255;
     const q=this.device.queue;q.writeBuffer(this.uniform,0,this.view);q.writeBuffer(this.styles,0,this.styleValues);
     if(!R.flashblend.value)q.writeTexture({texture:this.dynamic},R.dlightmaps,{bytesPerRow:1024},[1024,1024]);

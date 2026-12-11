@@ -28,6 +28,10 @@ window.startEpisode = async (buffer, entries, settings, resume) => {
   if(settings.nativeWorld!==false && sessionStorage.getItem('reborn.compat')!=='1'){
     try{window.worldGPU=await WorldGPU.create();}catch(e){console.warn('WorldGPU initialization:',e);}
   }
+  LevelArt.enabled=settings.environmentDetail!==false;
+  if(LevelArt.enabled){
+    try{await LevelArt.prepare();}catch(e){LevelArt.enabled=false;console.warn('Environment materials:',e);}
+  }
   boot();
   clearInterval(Sys.frame);
   window.onbeforeunload=null;

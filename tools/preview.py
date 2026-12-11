@@ -1,4 +1,4 @@
-"""Serve only the production build. Game data is selected in the browser."""
+"""Serve only the production build. Includes the complete shareware archive."""
 import argparse
 import functools
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer

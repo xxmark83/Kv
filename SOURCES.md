@@ -10,7 +10,7 @@
 
 SHA-256 distribuce souhlasí po samostatném stažení z Gamers.org a zrcadla Freie Universität Berlin. PAK a BSP mají lokálně vypočtený otisk. Souhlas zrcadel není digitální podpis výrobce. [Gamers.org](https://www.gamers.org/pub/idgames/idstuff/quake/quake106.zip) · [FU Berlin](https://ftp.fu-berlin.de/pc/games/idgames/idstuff/quake/quake106.zip)
 
-Archiv obsahuje LICINFO.TXT a SLICNSE.TXT v RESOURCE.1. Licence umožňuje hrát první epizodu a omezuje modifikace, odvozená díla a distribuci. John Carmack v readme zdrojového kódu rozlišuje GPL engine od původních dat a popisuje použití stažených demo dat s kódem. Build obsahuje import a renderer. Herní data, screenshoty původní hry a referenční obrázky jsou mimo build i zdrojový ZIP. [Vyjádření id Software](https://github.com/id-Software/Quake/blob/master/readme.txt)
+Archiv obsahuje LICINFO.TXT a SLICNSE.TXT v RESOURCE.1. Licence umožňuje hrát první epizodu a omezuje modifikace, odvozená díla a distribuci. John Carmack v readme zdrojového kódu rozlišuje GPL engine od původních dat a popisuje použití stažených demo dat s kódem. Podle bodu 6 SLICNSE.TXT je k bezplatnému předání přiložena celá nezměněná komprimovaná distribuce v public/shareware/quake106.zip, s licencí také v public/shareware/slicnse.txt. Distribuce zůstává pod původními podmínkami id Software. PAK se rozbaluje do paměti prohlížeče. [Vyjádření id Software](https://github.com/id-Software/Quake/blob/master/readme.txt)
 
 ## Software a vizuální materiál
 
@@ -21,7 +21,7 @@ Archiv obsahuje LICINFO.TXT a SLICNSE.TXT v RESOURCE.1. Licence umožňuje hrát
 | Dekódování ZIP/LHA | libarchive.js 2.0.2, WASM libarchive, comlink | MIT wrapper, libarchive BSD a licence jednotlivých komponent, Apache-2.0 comlink |
 | Ocel a beton | tools/materials.py, generované v tomto projektu | 2 sady po 3 mapách, 1024², JPEG. Žádné získané herní textury. |
 | Komora, prstenec, lávka a kabeláž | src/chamber.ts | Procedurální vlastní geometrie, sloučená podle materiálů. Bez samostatných LOD v tomto milníku. |
-| Hra, zvuky a animace | Místní původní shareware PAK | Proprietární data, čtena za běhu v prohlížeči. |
+| Hra, zvuky a animace | Původní PAK z přibaleného archivu | Proprietární data, čtena za běhu v prohlížeči. |
 | Šest referenčních screenshotů | sources v uživatelově references/manifest.json | Pouze studium kompozice a osvětlení. |
 
 [Zdroj portu](https://github.com/SiPlus/WebQuake/tree/917617ffdfe42fa9dca41bf1762f16a2e71f2d7b) · [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) · [libarchive](https://github.com/libarchive/libarchive/blob/master/COPYING)

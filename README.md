@@ -1,12 +1,12 @@
 # Quake Reborn
 
-První hratelná implementace E1M1 a samostatná studie průmyslové brány pro WebGPU. Původní mapu a pravidla čte aplikace z místní distribuce Quake Shareware 1.06. Jde o nezávislý projekt.
+První hratelná implementace E1M1 a samostatná studie průmyslové brány pro WebGPU. Původní mapu a pravidla čte aplikace z přibalené distribuce Quake Shareware 1.06. Jde o nezávislý projekt.
 
 ## Spuštění
 
 1. Spusťte `npm ci` a `npm run build` v Node.js 24. Lze také použít přiloženou složku `dist` v distribučním ZIPu.
 2. Spusťte `python3 tools/preview.py` a otevřete `http://localhost:3000`. Mimo localhost potřebuje WebGPU HTTPS.
-3. Zvolte **New game → Choose local file** a vyberte původní **quake106.zip** nebo **pak0.pak** z verze 1.06. Odkaz na distribuci je přímo v dialogu. Data zůstávají v paměti prohlížeče. Po zavření stránky je bude třeba zvolit znovu.
+3. Zvolte **New game**. Prohlížeč automaticky načte přibalený archiv Quake Shareware 1.06 (9,1 MB), ověří jej a otevře E1M1. Tlačítko **Load saved game** stejným způsobem obnoví uloženou pozici po návratu na stránku.
 
 WASD ovládá pohyb, klik do hry zachytí myš, levé tlačítko střílí, mezerník skáče a číselné klávesy mění zbraň. Esc otevře pauzu, uložení, načtení a restart. Pozice je uložena v localStorage stejného webového původu. Dotyková verze má analogovou páčku pro pohyb, pravou plochu pro rozhlížení a akční tlačítka. Standardní gamepad používá levou a pravou páčku, RT pro střelbu, A pro skok a RB pro další zbraň.
 
@@ -22,6 +22,6 @@ WASD ovládá pohyb, klik do hry zachytí myš, levé tlačítko střílí, meze
 
 ## Ověření
 
-`npm test` spouští syntetické testy hranic. `QUAKE_TEST_PAK=/cesta/pak0.pak npm test` přidá porovnání původního E1M1 s `qa/baseline.json`. Pro integrační test je potřeba Python Playwright, Chromium a běžící náhled. Příkaz je `python3 qa/browser.py /cesta/quake106.zip`. Volitelný argument `--chromium` nastaví systémový prohlížeč. Test může vytvořit snímek vlastní haly.
+`npm test` spouští syntetické testy hranic. `QUAKE_TEST_PAK=/cesta/pak0.pak npm test` přidá porovnání původního E1M1 s `qa/baseline.json`. Pro integrační test je potřeba Python Playwright, Chromium a běžící náhled. Příkaz je `python3 qa/browser.py`. Volitelný argument `--chromium` nastaví systémový prohlížeč. Test může vytvořit snímek vlastní haly.
 
 Při použití softwarového Vulkan adaptéru bez sdílení obrazových bufferů s kompozitorem lze nastavit `QUAKE_OFFSCREEN=1`. Test přečte pixely vyrenderované WebGPU pomocí copyTextureToBuffer. Testovací vrstva je pouze v qa a není součástí produkčního buildu. Výsledky, meze ověření a vizuální rozbor jsou v QA.md. Původ dat a licence jsou v SOURCES.md.

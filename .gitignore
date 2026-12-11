@@ -3,6 +3,7 @@ dist/
 *.pak
 *.bsp
 *.zip
+!/public/shareware/quake106.zip
 private/
 public/decoder/
 __pycache__/

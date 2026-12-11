@@ -15,7 +15,7 @@ Přiložený Python skript stáhl 6/6 souborů. Obrázky jsem zkontroloval ve sp
 
 ## Provedené kontroly
 
-- Produkční build prošel TypeScriptem a Vite. Gated import přijímá přesně ověřený shareware 1.06. Žádné původní soubory hry se nekopírují do dist.
+- Produkční build prošel TypeScriptem a Vite. Gated import přijímá přesně ověřený shareware 1.06. Nový build přibaluje původní quake106.zip včetně licence.
 - Pět testů prošlo v Node.js 24 včetně porovnání celého manifestu. E1M1 má 5 516 BSP ploch, 7 358 vrcholů, 58 modelů, šest triggerů tajemství a jediný trigger změny levelu. Počty tříd zahrnují všechny příznaky obtížnosti a multiplayerové entity před filtrováním při spawnu.
 - Chromium načetlo ZIP lokálně přes WASM, ověřilo PAK a dokončilo čtyři fáze připojení k lokálnímu serveru. Po stisku W se změnila pozice. Hra uložila stav ve formátu enginu a načetla tentýž slot. Zvlášť byl vyzkoušen přímý import PAKu.
 - Integrace WebGPU vykreslila komoru a neprůhlednou architekturu původní mapy. Při kontrole jsem si prohlédl obraz komory i hráčův pohled od spawnu, včetně vystředěné zbraně, průchozí chodby a HUD. V jednom běhu bylo do kontroly obrazu odesláno 84 průchodů světa bez ztráty zařízení. Snímek v qa/chamber.jpg je render vlastní scény.
@@ -50,3 +50,7 @@ Další podmínkou pro room-by-room modernizaci původního herního obsahu je v
 Playwright v dodaném Chromium Headless Shell 151 prošel desktopovým scénářem z ZIPu. Po fixture konce hlásil E1M1, zdraví 100, jedno tajemství, intermission 1, 47 nativních průchodů světa a 117 simulačních kroků. Na krátkém vzorku zahřívání studie při rozlišení 960 × 600 byl p95 intervalu vykreslených snímků 749,9 ms a 40 draw calls v posledním snímku. Jde o softwarový adaptér, test zahrnoval čtení pixelů a souběžnou automatizaci. GPU čas, ustálené FPS, tepelná stabilita a výkon na cílovém hardwaru jsou nezměřené.
 
 Samostatný test qa/touch.py spustil hru z PAKu při emulovaném viewportu 844 × 390. Tažení levé páčky přes nativní dotykové události změnilo pozici z (480, −352, 88) na (480; −245,625; 72). Stiskem dotykové střelby poklesla munice z 25 na 24.
+
+## Automatické spuštění přibalené distribuce
+
+V čistém kontextu Chromium načetlo New game archiv z /shareware/quake106.zip a otevřelo maps/e1m1.bsp bez volby souboru. Po uložení a obnovení stránky prošlo Load saved game i test tajemství a koncového triggeru. V samostatném testu dotykového rozhraní se hráč pohnul z (480; −352; 88) na (480; −244,875; 72) a po výstřelu poklesla munice z 25 na 24.

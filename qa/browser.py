@@ -1,11 +1,10 @@
-"""Run against the production preview with a locally held shareware file.
+"""Run against the production preview using the bundled shareware distribution.
 Set QUAKE_OFFSCREEN=1 on systems without a browser/GPU shared-image compositor.
 """
 import argparse,json,os,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 parser=argparse.ArgumentParser()
-parser.add_argument('archive',type=Path)
 parser.add_argument('--url',default='http://127.0.0.1:3000')
 parser.add_argument('--chromium')
 args=parser.parse_args()
@@ -20,7 +19,9 @@ with sync_playwright() as pw:
     page.screenshot(path=str(root/'chamber.jpg'),type='jpeg',quality=90)
     page.click('#inspect');assert page.locator('body').get_attribute('class')=='inspection';page.click('#inspect')
     page.click('#options');print(page.locator('#stats').inner_text(),flush=True);page.locator('#skill').select_option(index=1);page.click('#close')
-    page.click('#new');page.locator('#pick').wait_for();page.set_input_files('#file',str(args.archive.resolve()))
+    with page.expect_response(lambda r:r.url.endswith('/shareware/quake106.zip')) as archive:
+        page.click('#new')
+    assert archive.value.ok
     page.wait_for_function("!document.querySelector('#game').hidden && !document.querySelector('dialog').open",timeout=90000)
     world=page.frames[1]
     assert world.evaluate('CL.state.worldmodel.name')=='maps/e1m1.bsp'
@@ -35,7 +36,11 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('#msg')?.textContent==='Game saved.'")
     save=page.evaluate("localStorage.getItem('Quake.id1/reborn.sav')")
     assert 'e1m1' in save
-    page.click('#load')
+    page.click('#leave')
+    page.reload()
+    page.click('#continue')
+    page.wait_for_function("!document.querySelector('#game').hidden && !document.querySelector('dialog').open",timeout=90000)
+    world=page.frames[1]
     world.wait_for_function('CL.cls.signon===4');page.wait_for_timeout(400)
     # Exercise original QuakeC trigger logic through server collision. This places
     # the test player inside a trigger and does not establish a complete playthrough.

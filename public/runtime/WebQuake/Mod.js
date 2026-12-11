@@ -492,6 +492,7 @@ Mod.LoadFaces = function(buf)
 		out =
 		{
 			plane: Mod.loadmodel.planes[view.getUint16(fileofs, true)],
+			backSide: view.getUint16(fileofs + 2, true) !== 0,
 			firstedge: view.getUint16(fileofs + 4, true),
 			numedges: view.getUint16(fileofs + 8, true),
 			texinfo: view.getUint16(fileofs + 10, true),

@@ -54,3 +54,13 @@ Samostatný test qa/touch.py spustil hru z PAKu při emulovaném viewportu 844 �
 ## Automatické spuštění přibalené distribuce
 
 V čistém kontextu Chromium načetlo New game archiv z /shareware/quake106.zip a otevřelo maps/e1m1.bsp bez volby souboru. Po uložení a obnovení stránky prošlo Load saved game i test tajemství a koncového triggeru. V samostatném testu dotykového rozhraní se hráč pohnul z (480; −352; 88) na (480; −244,875; 72) a po výstřelu poklesla munice z 25 na 24.
+
+## Ironstorm · kontrola nad verzí bb280b3
+
+Základní nabídka zůstala zachována. Sestavení Vite a kontrola TypeScriptu prošly. Osm testů s volbou QUAKE_TEST_PAK ověřilo mimo jiné shodu manifestu BSP, masku krytých míst a souřadnice ručně umístěných detailů. Měření na serveru vrátilo stejné výšky pěti stupňů −96, −112, −128, −144 a −160.
+
+V Chromium se vykreslilo jedenáct pohledů se zapnutými a vypnutými efekty. Test zaznamenal nulové chyby WebGL i nulové ztráty zařízení. Na začátku převádí renderer 418 odkazů na 335 unikátních ploch a 133 dávek. Na celou mapu připadá 169 036 trojúhelníků kovových detailů a 131 981 trojúhelníků členěných povrchů před omezením viditelnosti. Mechanické prvky, štítky a světla nezasahují do dat serveru. Test celkového průchodu mapou nebyl proveden.
+
+V testu s myší prošlo svislé míření, pohyb, uložení a načtení. Přemístění do triggerů přičetlo tajemství a vyvolalo závěrečné statistiky. V dotykové emulaci s WebGL fungovaly pohyb, otočení, svislé míření, výstřel (25 → 24) a skok s návratem na zem. Tyto kontroly proběhly v průběhu úprav. Po posledních změnách materiálů se zopakovalo měření a všech jedenáct kamer.
+
+Software SwiftShader při rozlišení světa 960 × 552, 12 intervalů na úroveň po třech zahřívacích snímcích. Doba od SCR.UpdateScreen po dokončení fronty WebGPU zahrnuje práci CPU a nezachycuje plnou dobu zobrazení druhého kontextu WebGL. Úroveň efektů 0 měla medián 628 ms a p95 802 ms, úroveň 2 medián 810 ms a p95 990 ms, úroveň 4 medián 794 ms a p95 958 ms. Na tomto adaptéru hra není plynulá. Výsledky nelze přepočítat na výkon fyzického GPU. M4 Pro a iPhone nebyly k dispozici. Na snímcích přetrvávají opakující se desky, jednodušší boční stěny a ostré hrany některých detailů. Snímky neprokazují shodu s výtvarným konceptem.

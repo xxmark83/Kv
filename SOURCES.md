@@ -27,3 +27,9 @@ Archiv obsahuje LICINFO.TXT a SLICNSE.TXT v RESOURCE.1. Licence umožňuje hrát
 [Zdroj portu](https://github.com/SiPlus/WebQuake/tree/917617ffdfe42fa9dca41bf1762f16a2e71f2d7b) · [libarchive.js](https://github.com/nika-begiashvili/libarchivejs) · [libarchive](https://github.com/libarchive/libarchive/blob/master/COPYING)
 
 Nové části projektu a změny portu se poskytují pod GNU GPL v2. Převzaté komponenty si ponechávají své licence. Zdrojový ZIP obsahuje zdroje, lockfile, generátor materiálů a artefakty sestavení.
+
+## Ironstorm
+
+- Vrstva prostředí používá zdroje z historie projektu v revizi 2916e5c, včetně čtyř sad povrchů 512² a mapy opotřebení 2048². Reprodukci umožňují skripty `tools/surface_tiles.py` a `tools/weathering.py` s NumPy a Pillow.
+- Plechy, řetězy, masky, svítidla a objímky v `public/runtime/ironstorm.js` vznikají z vlastních geometrických primitiv. Výtvarný koncept sloužil k porovnání. Obrazová předloha není součástí runtime.
+- Vlastní kód a změny engine podléhají GPL v2 projektu. Původní archiv se nemění. Podmínky jeho užití a dalšího šíření zůstávají samostatné.

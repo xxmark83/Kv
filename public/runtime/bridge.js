@@ -47,7 +47,9 @@ window.startEpisode = async (buffer, entries, settings, resume) => {
   let simulating=false;
   SCR.UpdateScreen=()=>{if(!simulating)draw();};
   const touch=matchMedia('(pointer: coarse)').matches;
-  SCR.pixelRatioLimit=touch?1.5:Infinity;
+  const mobileScales=[.65,.82,1];
+  let scaleIndex=mobileScales.length-1, slowWindows=0, fastWindows=0;
+  SCR.pixelRatioLimit=touch?mobileScales[scaleIndex]:Infinity;
   const fps=document.querySelector('#frame-rate');
   fps.hidden=settings.showFps===false;
   let frames=0, sampleStart=0;
@@ -69,7 +71,7 @@ window.startEpisode = async (buffer, entries, settings, resume) => {
       for(let i=0;i<256;i++)if(Key.down[i])Key.Event(i,false);
       for(const [element,id] of touches)if(element.hasPointerCapture(id))element.releasePointerCapture(id);
       axis.fill(0);knob.style.transform='';IN.mouse_x=IN.mouse_y=0;
-      frames=sampleStart=0;fps.textContent='';
+      frames=sampleStart=slowWindows=fastWindows=0;fps.textContent='';
       S.StopAllSounds(); document.exitPointerLock?.(); notify('paused');
     }
   }
@@ -181,11 +183,23 @@ window.startEpisode = async (buffer, entries, settings, resume) => {
         offset=from.map((value,i)=>(value-to[i])*(1-carry/step));
       }
       SCR.UpdateScreen();
-      if(notified && !fps.hidden){
+      if(notified && (touch || !fps.hidden)){
         if(!sampleStart)sampleStart=now;
         else frames++;
         if(now-sampleStart>=750){
-          fps.textContent=Math.round(frames*1000/(now-sampleStart))+' FPS';
+          const rate=frames*1000/(now-sampleStart);
+          if(!fps.hidden)fps.textContent=Math.round(rate)+' FPS';
+          if(touch){
+            slowWindows=rate<29?slowWindows+1:0;
+            fastWindows=rate>54?fastWindows+1:0;
+            if(slowWindows>=2 && scaleIndex>0){
+              SCR.pixelRatioLimit=mobileScales[--scaleIndex];
+              slowWindows=0;
+            }else if(fastWindows>=4 && scaleIndex<mobileScales.length-1){
+              SCR.pixelRatioLimit=mobileScales[++scaleIndex];
+              fastWindows=0;
+            }
+          }
           frames=0;sampleStart=now;
         }
       }

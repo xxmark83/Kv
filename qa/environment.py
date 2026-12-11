@@ -14,6 +14,7 @@ cameras = {
     'spawn': ([480, -352, 96], [0, 90, 0]),
     'stairs': ([179, 2972, -126], [8, 180, 0]),
     'stair-detail': ([104, 2973, -86], [19, 173, 0]),
+    'fractures': ([470, -319, 104], [12, 72, 0]),
     'water': ([187, 1206, -258], [20, 90, 0]),
     'bridge': ([-112, 704, 56], [20, 45, 0]),
     'courtyard': ([-208, 2736, 192], [20, 225, 0]),
@@ -54,6 +55,10 @@ with sync_playwright() as pw:
       gl.drawArrays=(...args)=>{
         const p=GL.currentProgram;
         if(p?.identifier==='Turbulent' && gl.getUniform(p.program,p.uTransmit)>.5)window.waterDraws++;
+        if(p?.identifier==='Brush' && gl.getUniform(p.program,p.uNativeWorld)>.5){
+          window.depthDraws++;
+          window.depthVertices+=args[2];
+        }
         draw(...args);
       };
       return {...LevelArt.counts,...CL.state.worldmodel.sculptStats};
@@ -62,7 +67,7 @@ with sync_playwright() as pw:
     if args.flat_architecture:
         assert 'sculptTriangles' not in counts, counts
     else:
-        assert all(counts[k]>0 for k in ('chippedEdges','arches','buttresses','wallPanels','slabs','splitSlabs','rockFaces')), counts
+        assert all(counts[k]>0 for k in ('chippedEdges','arches','buttresses','wallPanels','slabs','splitSlabs','rockFaces','wallFractures')), counts
     print(counts, flush=True)
     heights = world.evaluate("""() => [8, 24, 56, 88, 120].map(x => {
       const t=SV.Move([x,2976,-50],Vec.origin,Vec.origin,[x,2976,-205],1,SV.svs.clients[0].edict);
@@ -78,13 +83,14 @@ with sync_playwright() as pw:
               LevelArt.enabled=enhanced;
               R.oldviewleaf=null;
               R.drawviewmodel.value=Number(spawn);
-              window.waterDraws=0;
+              window.waterDraws=0;window.depthDraws=0;window.depthVertices=0;
               const start=worldGPU.frames;
               SCR.UpdateScreen();
               await captureGPUFrame();
-              return {frames:worldGPU.frames-start,waterDraws,glError:gl.getError(),lost:!!worldGPU.lost};
+              return {frames:worldGPU.frames-start,waterDraws,depthDraws,depthVertices,world:R.worldDrawStats,glError:gl.getError(),lost:!!worldGPU.lost};
             }""", [camera, enhanced, name == 'spawn'])
             assert stats['frames'] == 1 and not stats['lost'] and not stats['glError'], stats
+            assert stats['depthDraws'] == stats['world']['batches'], stats
             if name == 'water':
                 assert (stats['waterDraws'] > 0) == enhanced, stats
             label = 'after' if enhanced else 'before'

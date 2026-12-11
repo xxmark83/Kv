@@ -160,8 +160,9 @@ R.PushDlights = function()
 		{
 			if (R.lightmap_modified[j] !== true)
 				continue;
-			gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, i, 1024, j - i + 1, gl.ALPHA, gl.UNSIGNED_BYTE,
-				R.dlightmaps.subarray(i << 10, (j + 1) << 10));
+			const rows = R.dlightmaps.subarray(i << 10, (j + 1) << 10);
+			gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, i, 1024, j - i + 1, gl.ALPHA, gl.UNSIGNED_BYTE, rows);
+			window.worldGPU?.updateLights(CL.state.worldmodel, i, j - i + 1, rows);
 			break;
 		}
 		break;
@@ -986,86 +987,46 @@ R.MakeWorldModelDisplayLists = function(m)
 		return;
 	var i, j, k, l;
 	var cmds = [];
-	var texture, leaf, chain, surf, vert, styles = [0.0, 0.0, 0.0, 0.0];
+	var texture, leaf, chain, surf, vert;
 	var verts = 0;
-	for (i = 0; i < m.textures.length; ++i)
+	// Pack each opaque BSP face once. Several visible leaves can reference the same face.
+	const faces = m.textures.map(() => []);
+	for (const face of m.faces)
 	{
-		texture = m.textures[i];
-		if ((texture.sky === true) || (texture.turbulent === true))
-			continue;
-		for (j = 0; j < m.leafs.length; ++j)
+		const texture = m.textures[face.texture];
+		if (!texture.sky && !texture.turbulent && face.verts.length)
+			faces[face.texture].push(face);
+	}
+	for (const byTexture of faces)
+	{
+		for (const face of byTexture)
 		{
-			leaf = m.leafs[j];
-			chain = [i, verts, 0];
-			for (k = 0; k < leaf.nummarksurfaces; ++k)
-			{
-				surf = m.faces[m.marksurfaces[leaf.firstmarksurface + k]];
-				if (surf.texture !== i)
-					continue;
-				styles[0] = styles[1] = styles[2] = styles[3] = 0.0;
-				switch (surf.styles.length)
-				{
-				case 4:
-					styles[3] = surf.styles[3] * 0.015625 + 0.0078125;
-				case 3:
-					styles[2] = surf.styles[2] * 0.015625 + 0.0078125;
-				case 2:
-					styles[1] = surf.styles[1] * 0.015625 + 0.0078125;
-				case 1:
-					styles[0] = surf.styles[0] * 0.015625 + 0.0078125;
-				}
-				chain[2] += surf.verts.length;
-				for (l = 0; l < surf.verts.length; ++l)
-				{
-					vert = surf.verts[l];
-					cmds[cmds.length] = vert[0];
-					cmds[cmds.length] = vert[1];
-					cmds[cmds.length] = vert[2];
-					cmds[cmds.length] = vert[3];
-					cmds[cmds.length] = vert[4];
-					cmds[cmds.length] = vert[5];
-					cmds[cmds.length] = vert[6];
-					cmds[cmds.length] = styles[0];
-					cmds[cmds.length] = styles[1];
-					cmds[cmds.length] = styles[2];
-					cmds[cmds.length] = styles[3];
-					cmds[cmds.length] = 1.0;
-				}
-			}
-			if (chain[2] !== 0)
-			{
-				leaf.cmds[leaf.cmds.length] = chain;
-				++leaf.skychain;
-				++leaf.waterchain;
-				verts += chain[2];
-			}
+			face.worldRange = [face.texture, cmds.length / 12, face.verts.length];
+			const weights = [0, 1, 2, 3].map(i => face.styles[i] === undefined ? 0 : (face.styles[i] + .5) / 64);
+			for (const vertex of face.verts) cmds.push(...vertex, ...weights, 1);
 		}
 	}
-	if (LevelArt.enabled && LevelArt.sculpted)
+	const detail = LevelArt.enabled && LevelArt.sculpted ? Sculpt.build(m, cmds) : null;
+	if (detail)
 	{
-		const detail = Sculpt.build(m, cmds);
 		m.chippedEdges = detail.chips;
 		m.sculptStats = detail.stats;
-		for (const leaf of m.leafs)
+		for (const [id, [first, count]] of detail.ranges)
 		{
-			const ranges = [];
-			for (const [texture, first] of leaf.cmds)
-			{
-				let original = first;
-				for (let k = 0; k < leaf.nummarksurfaces; k++)
-				{
-					const id = m.marksurfaces[leaf.firstmarksurface + k], face = m.faces[id];
-					if (face.texture !== texture) continue;
-					const [start, count] = detail.ranges.get(id) ?? [original, face.verts.length];
-					const previous = ranges[ranges.length - 1];
-					if (previous && previous[0] === texture && previous[1] + previous[2] === start)
-						previous[2] += count;
-					else
-						ranges.push([texture, start, count]);
-					original += face.verts.length;
-				}
-			}
-			leaf.sculptRanges = ranges;
+			const face = m.faces[id];
+			face.sculptRange = [face.texture, first, count];
+		}
+	}
+	for (const leaf of m.leafs)
+	{
+		leaf.worldFaces = [];
+		for (let k = 0; k < leaf.nummarksurfaces; k++)
+		{
+			const face = m.faces[m.marksurfaces[leaf.firstmarksurface + k]];
+			if (face.worldRange) leaf.worldFaces.push(face);
+		}
+		if (detail)
+		{
 			leaf.sculptMins = leaf.mins.map(x => x - 12);
 			leaf.sculptMaxs = leaf.maxs.map(x => x + 12);
 		}
@@ -1293,16 +1254,15 @@ R.Init = function()
 
 R.NewMap = function()
 {
-	var i;
-	for (i = 0; i < 64; ++i)
+	for (let i = 0; i < 64; ++i)
 		R.lightstylevalue[i] = 12;
 
 	R.ClearParticles();
 	R.BuildLightmaps();
 	LevelArt.reset(CL.state.worldmodel);
 
-	for (i = 0; i <= 1048575; ++i)
-		R.dlightmaps[i] = 0;
+	R.dlightmaps.fill(0);
+	window.worldGPU?.updateLights(CL.state.worldmodel, 0, 1024, R.dlightmaps);
 	GL.Bind(0, R.dlightmap_texture);
 	gl.texImage2D(gl.TEXTURE_2D, 0, gl.ALPHA, 1024, 1024, 0, gl.ALPHA, gl.UNSIGNED_BYTE, null);
 };
@@ -2022,6 +1982,40 @@ R.RecursiveWorldNode = function(node)
 	R.RecursiveWorldNode(node.children[1]);
 };
 
+R.CollectWorldRanges = function(model)
+{
+	const sculpt = LevelArt.enabled && LevelArt.sculpted && model.sculptStats;
+	const stamp = R.worldDrawStamp = (R.worldDrawStamp ?? 0) + 1;
+	const visible = [];
+	let references = 0;
+	for (const leaf of model.leafs)
+	{
+		if (leaf.visframe !== R.visframecount || !leaf.worldFaces.length)
+			continue;
+		if (R.CullBox(sculpt ? leaf.sculptMins : leaf.mins, sculpt ? leaf.sculptMaxs : leaf.maxs))
+			continue;
+		for (const face of leaf.worldFaces)
+		{
+			references++;
+			if (face.worldDrawStamp === stamp) continue;
+			face.worldDrawStamp = stamp;
+			visible.push((sculpt && face.sculptRange) || face.worldRange);
+		}
+	}
+	visible.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+	const batches = [];
+	for (const [texture, first, count] of visible)
+	{
+		const last = batches.at(-1);
+		if (last && last[0] === texture && last[1] + last[2] === first)
+			last[2] += count;
+		else
+			batches.push([texture, first, count]);
+	}
+	R.worldDrawStats = {references, faces:visible.length, batches:batches.length};
+	return batches;
+};
+
 R.DrawWorld = function()
 {
 	var clmodel = CL.state.worldmodel;
@@ -2030,7 +2024,8 @@ R.DrawWorld = function()
 
 	var program = GL.UseProgram('Brush');
 	LevelArt.setLighting(program);
-	const native = window.worldGPU?.render(clmodel) ?? false;
+	const ranges = R.CollectWorldRanges(clmodel);
+	const native = window.worldGPU?.render(clmodel, ranges) ?? false;
 	gl.uniform1f(program.uNativeWorld, Number(native));
 	gl.uniform3f(program.uOrigin, 0.0, 0.0, 0.0);
 	gl.uniformMatrix3fv(program.uAngles, false, GL.identity);
@@ -2047,26 +2042,25 @@ R.DrawWorld = function()
 	else
 		GL.Bind(program.tDlight, R.null_texture);
 	GL.Bind(program.tLightStyle, R.lightstyle_texture);
-	var i, j, leaf, cmds;
-	for (i = 0; i < clmodel.leafs.length; ++i)
+	if (native)
 	{
-		leaf = clmodel.leafs[i];
-		if ((leaf.visframe !== R.visframecount) || (leaf.skychain === 0))
-			continue;
-		const sculpt = LevelArt.enabled && LevelArt.sculpted && leaf.sculptRanges;
-		if (R.CullBox(sculpt ? leaf.sculptMins : leaf.mins, sculpt ? leaf.sculptMaxs : leaf.maxs))
-			continue;
-		const worldRanges = sculpt || leaf.cmds;
-		const end = sculpt ? worldRanges.length : leaf.skychain;
-		for (j = 0; j < end; ++j)
+		// The compositor's WebGL canvas still needs depth; its fragment shader returns transparent black.
+		GL.Bind(program.tTexture, R.fullbright_texture);
+		GL.Bind(program.tDetail, R.fullbright_texture);
+		GL.Bind(program.tSurface, R.fullbright_texture);
+	}
+	let previousTexture = -1;
+	for (const [index, first, count] of ranges)
+	{
+		if (!native && index !== previousTexture)
 		{
-			cmds = worldRanges[j];
-			R.c_brush_verts += cmds[2];
-			const material=R.TextureAnimation(clmodel.textures[cmds[0]]);
-			LevelArt.bindBrush(program,material);
-			GL.Bind(program.tTexture,material.texturenum);
-			gl.drawArrays(gl.TRIANGLES, cmds[1], cmds[2]);
+			const material = R.TextureAnimation(clmodel.textures[index]);
+			LevelArt.bindBrush(program, material);
+			GL.Bind(program.tTexture, material.texturenum);
+			previousTexture = index;
 		}
+		R.c_brush_verts += count;
+		gl.drawArrays(gl.TRIANGLES, first, count);
 	}
 
 	gl.uniform1f(program.uNativeWorld, 0);

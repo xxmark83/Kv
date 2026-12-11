@@ -76,7 +76,7 @@ const Sculpt = (() => {
   function build(model,buffer){
     const started=performance.now();
     const surfaces=topology(model),chips=chippedEdges(surfaces);
-    const ranges=new Map(),stats={chippedEdges:chips.size,wallPanels:0,arches:0,buttresses:0,slabs:0,splitSlabs:0,rockFaces:0};
+    const ranges=new Map(),stats={chippedEdges:chips.size,wallPanels:0,arches:0,buttresses:0,slabs:0,splitSlabs:0,wallFractures:0,rockFaces:0};
     const base=buffer.length/12;
     for(const face of surfaces){
       if(!face)continue;
@@ -219,9 +219,39 @@ const Sculpt = (() => {
             const panel=ring(outline,.78,.8,.99);
             panel.forEach((p,i)=>{p[2]+=(seed(id,i)-.36)*3.2;});
             band(field,panel);
-            for(let i=0;i<panel.length;i++)patch([panel[i],panel[(i+1)%panel.length],[...center,1.4,.95]]);
+            const fractured=w>=62 && h>=60 && seed(id,25)>.73;
+            if(fractured){
+              // Cut through the panel in three staggered sections. Each section has two broken edges
+              // and a recessed core. The outer collar stays attached to the original BSP surface.
+              const cuts=[
+                [y0, cx-w*.15, .55],
+                [cy-h*.22, cx-w*.075, 1.65],
+                [cy+h*.13, cx+w*.10, 2.45],
+                [y1, cx+w*.025, .48]
+              ];
+              for(let i=1;i<cuts.length;i++){
+                const [bottom,xBottom,widthBottom]=cuts[i-1], [top,xTop,widthTop]=cuts[i];
+                const section=clip(clip(panel,p=>p[1]-bottom),p=>top-p[1]);
+                if(section.length<3)continue;
+                const span=p=>(p[1]-bottom)/(top-bottom);
+                const centerline=p=>xBottom+(xTop-xBottom)*span(p);
+                const gap=p=>widthBottom+(widthTop-widthBottom)*span(p);
+                const left=p=>p[0]-centerline(p)+gap(p),right=p=>p[0]-centerline(p)-gap(p);
+                patch(clip(section,p=>-left(p)));
+                patch(clip(section,right));
+                const core=clip(clip(section,left),p=>-right(p));
+                if(core.length<3)continue;
+                const bottomCore=ring(core,.8,-2.8,.24);
+                const brokenRim=core.map(p=>[p[0],p[1],p[2],p[0]<centerline(p)?1.12:.84]);
+                band(brokenRim,bottomCore);
+                patch(bottomCore);
+              }
+              stats.wallFractures++;
+            }else{
+              for(let i=0;i<panel.length;i++)patch([panel[i],panel[(i+1)%panel.length],[...center,1.4,.95]]);
+            }
           }
-          if(!arch && h>=58 && w>=32 && seed(id,21)>.46){
+          if(!arch && h>=58 && w>=32 && seed(id,21)>.46 && !(w>=62 && h>=60 && seed(id,25)>.73)){
             const width=Math.min(13,w*.19);
             const toe=Math.max(y0+1,cy-h*.47),head=Math.min(y1-1,cy+h*.47);
             const buttress=[[cx-width,toe],[cx+width,toe],[cx+width*.53,head-12],

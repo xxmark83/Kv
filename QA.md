@@ -89,3 +89,16 @@ Desktopový scénář z přibalené distribuce ověřil pohyb po otevření hry,
 ## Mobilní ovládání, kamera a načítání
 
 Chromium s emulací dotykového displeje ověřilo pohyb levou páčkou, změnu směru pohledu během střelby, úbytek munice a odraz se zvýšením výšky hráče ze 72 na 98,75 jednotky ve vzorku během skoku. Test také ověřil přistání a číselnou hodnotu FPS. Softwarový prohlížeč ukázal 4 FPS v okamžiku odečtu. Plynulost na fyzickém telefonu zůstává neověřená. WebGPU desktopový scénář znovu prošel načtením, pohybem, uložením, obnovením a původními triggery tajemství a výstupu.
+
+## Duplicitní vykreslení a nové trhliny
+
+Stejný test osmi původních kamer a jednoho detailu podlahy porovnal produkční buildy před a po deduplikaci. WebGPU kreslí barvu světa a WebGL používá stejný seznam dávek pro zakrytí modelů a kapalin. Počty níže zachycují příkazy a vrcholy neprůhledné geometrie v jednom průchodu, bez modelů, oblohy a kapalin.
+
+| Kamera | Příkazy před | Příkazy po | Vrcholy před | Vrcholy po |
+| --- | ---: | ---: | ---: | ---: |
+| Galerie | 401 | 156 | 108 510 | 65 553 |
+| Most | 505 | 191 | 52 602 | 37 557 |
+| Servisní část | 289 | 119 | 53 619 | 36 474 |
+| Výstup | 688 | 227 | 106 401 | 87 012 |
+
+Statický mesh má 64 nových zalomených stěnových trhlin. Všechny porovnávané kamery prošly beze ztráty zařízení WebGPU a chyby WebGL. WebGPU kopíruje atlas dynamických světel celý při načtení a za hry přenáší zasažené řádky. Adaptivní rozlišení na dotykových zařízeních volí 100, 82 nebo 65 procent rozlišení v CSS pixelech podle průběžně měřené snímkové frekvence. Počty příkazů a vrcholů samy o sobě neurčují FPS na konkrétním telefonu.

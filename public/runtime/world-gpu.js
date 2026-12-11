@@ -46,6 +46,7 @@ class WorldGPU {
     const chart=this.texture(1024,1024,'rgba8unorm');
     this.device.queue.writeTexture({texture:chart},R.lightmaps,{bytesPerRow:4096},[1024,1024]);
     this.dynamic=this.texture(1024,1024,'r8unorm');
+    this.updateLights(model,0,1024,R.dlightmaps);
     this.common=this.device.createBindGroup({layout:this.pipeline.getBindGroupLayout(0),entries:[
       {binding:0,resource:{buffer:this.uniform}},{binding:1,resource:this.sampler},{binding:2,resource:chart.createView()},
       {binding:3,resource:{buffer:this.styles}},{binding:4,resource:this.dynamic.createView()}]});
@@ -80,13 +81,19 @@ class WorldGPU {
         {binding:0,resource:view},{binding:1,resource:tile},{binding:2,resource:relief},{binding:3,resource:{buffer:params}}]}));
     }
   }
-  render(model){
+  updateLights(model,first,count,rows){
+    if(this.model===model && !this.lost){
+      this.device.queue.writeTexture({texture:this.dynamic,origin:[0,first]},rows,{bytesPerRow:1024},[1024,count]);
+    }
+  }
+  render(model,ranges){
     if(this.lost || R.dowarp || R.fullbright.value || !model.gpuVertices){this.canvas.style.display='none';return false;}
     if(this.model!==model)this.load(model);
     const rect=R.refdef.vrect,w=Math.max(1,Math.floor(rect.width*SCR.devicePixelRatio)),h=Math.max(1,Math.floor(rect.height*SCR.devicePixelRatio));
     if(!this.depth || this.canvas.width!==w || this.canvas.height!==h){
       this.depth?.destroy();this.canvas.width=w;this.canvas.height=h;
       this.depth=this.device.createTexture({size:[w,h],format:'depth24plus',usage:GPUTextureUsage.RENDER_ATTACHMENT});
+      this.depthView=this.depth.createView();
     }
     Object.assign(this.canvas.style,{display:'block',left:rect.x+'px',top:rect.y+'px',width:rect.width+'px',height:rect.height+'px'});
     this.view.set(R.refdef.vieworg,0);this.view.set(R.vright,4);this.view.set(R.vup,8);this.view.set(R.vpn,12);
@@ -96,21 +103,19 @@ class WorldGPU {
     this.view.set(LevelArt.wetMin,56);this.view.set(LevelArt.wetMax,64);
     for(let i=0;i<64;i++)this.styleValues[i]=R.lightstylevalue[i]*43.828125/255;
     const q=this.device.queue;q.writeBuffer(this.uniform,0,this.view);q.writeBuffer(this.styles,0,this.styleValues);
-    if(!R.flashblend.value)q.writeTexture({texture:this.dynamic},R.dlightmaps,{bytesPerRow:1024},[1024,1024]);
     const encoder=this.device.createCommandEncoder();
     const pass=encoder.beginRenderPass({colorAttachments:[{view:this.context.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:1}}],
-      depthStencilAttachment:{view:this.depth.createView(),depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'discard'}});
+      depthStencilAttachment:{view:this.depthView,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'discard'}});
     pass.setPipeline(this.pipeline);pass.setBindGroup(0,this.common);pass.setVertexBuffer(0,this.mesh);
     R.currententity=CL.entities[0];
-    for(const leaf of model.leafs){
-      if(!leaf.skychain || leaf.visframe!==R.visframecount)continue;
-      const sculpt=LevelArt.enabled && LevelArt.sculpted && leaf.sculptRanges;
-      if(R.CullBox(sculpt?leaf.sculptMins:leaf.mins,sculpt?leaf.sculptMaxs:leaf.maxs))continue;
-      const ranges=sculpt||leaf.cmds, end=sculpt?ranges.length:leaf.skychain;
-      for(let j=0;j<end;j++){
-        const [index,first,count]=ranges[j],group=this.materials.get(R.TextureAnimation(model.textures[index]));
-        if(group){pass.setBindGroup(1,group);pass.draw(count,1,first);}
+    let previousTexture=-1, group;
+    for(const [index,first,count] of ranges){
+      if(index!==previousTexture){
+        group=this.materials.get(R.TextureAnimation(model.textures[index]));
+        if(group)pass.setBindGroup(1,group);
+        previousTexture=index;
       }
+      if(group)pass.draw(count,1,first);
     }
     pass.end();q.submit([encoder.finish()]);this.frames++;
     if(this.frames===1)notify('graphics',{name:'WebGPU world · WebGL entities'});

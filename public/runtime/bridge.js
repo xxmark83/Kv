@@ -5,6 +5,7 @@ const notify = (type,extra={})=>parent.postMessage({type,...extra},location.orig
 window.addEventListener('error', e=>notify('fault',{message:e.message}));
 window.alert = message=>notify('fault',{message:String(message)});
 window.startEpisode = async (buffer, entries, settings, resume) => {
+  notify('loading',{message:'Initializing graphics…'});
   const view=new DataView(buffer);
   const directory=new Uint8Array(buffer,view.getUint32(4,true),view.getUint32(8,true));
   COM.LoadPackFile = name => {
@@ -33,6 +34,7 @@ window.startEpisode = async (buffer, entries, settings, resume) => {
   if(LevelArt.enabled){
     try{await LevelArt.prepare();}catch(e){LevelArt.enabled=false;console.warn('Environment materials:',e);}
   }
+  notify('loading',{message:'Building the level…'});
   boot();
   clearInterval(Sys.frame);
   window.onbeforeunload=null;
@@ -41,11 +43,33 @@ window.startEpisode = async (buffer, entries, settings, resume) => {
   const step=1/72;
   Sys.FloatTime=()=>clock;
   const draw=SCR.UpdateScreen;
-  let present=true;
-  SCR.UpdateScreen=()=>{if(present)draw();};
+  // Host.Frame advances the simulation. The display has its own cadence.
+  let simulating=false;
+  SCR.UpdateScreen=()=>{if(!simulating)draw();};
+  const touch=matchMedia('(pointer: coarse)').matches;
+  SCR.pixelRatioLimit=touch?1.5:Infinity;
+  const fps=document.querySelector('#frame-rate');
+  fps.hidden=settings.showFps===false;
+  let frames=0, sampleStart=0;
+  let from,to, offset=[0,0,0];
+  const renderView=R.RenderView;
+  R.RenderView=()=>{
+    if(!to || CL.state.intermission || CL.state.paused || Chase.active.value!==0)return renderView();
+    const camera=R.refdef.vieworg, weapon=CL.state.viewent.origin;
+    for(let i=0;i<3;i++){camera[i]+=offset[i];weapon[i]+=offset[i];}
+    try{renderView();}
+    finally{for(let i=0;i<3;i++){camera[i]-=offset[i];weapon[i]-=offset[i];}}
+  };
+  function position(){
+    const entity=CL.entities[CL.state.viewentity];
+    return CL.cls.signon===4 && entity?.origin.slice();
+  }
   function pause(){
     if(!paused && CL.cls.signon===4){paused=true;
       for(let i=0;i<256;i++)if(Key.down[i])Key.Event(i,false);
+      for(const [element,id] of touches)if(element.hasPointerCapture(id))element.releasePointerCapture(id);
+      axis.fill(0);knob.style.transform='';IN.mouse_x=IN.mouse_y=0;
+      frames=sampleStart=0;fps.textContent='';
       S.StopAllSounds(); document.exitPointerLock?.(); notify('paused');
     }
   }
@@ -64,13 +88,40 @@ window.startEpisode = async (buffer, entries, settings, resume) => {
     }
     if(action==='restart')Cmd.text+='restart\n';
     if(action==='load' && localStorage.getItem('Quake.id1/reborn.sav'))Cmd.text+='load reborn\n';
-    paused=false;last=performance.now();carry=0;window.focus();
+    paused=false;last=performance.now();carry=0;from=to=null;window.focus();
   };
+  const touches=new Map();
+  function track(element,start,move,end){
+    element.onpointerdown=event=>{
+      if(paused || touches.has(element))return;
+      event.preventDefault();
+      touches.set(element,event.pointerId);
+      element.setPointerCapture(event.pointerId);
+      start(event);
+    };
+    element.onpointermove=event=>{if(touches.get(element)===event.pointerId)move?.(event);};
+    element.onlostpointercapture=event=>{
+      if(touches.get(element)!==event.pointerId)return;
+      touches.delete(element);
+      end?.();
+    };
+  }
+  const aimAnchors=new WeakMap();
+  function dragAim(event){
+    const [lookX,lookY]=aimAnchors.get(event.currentTarget);
+    IN.mouse_x+=(event.clientX-lookX)*2;
+    IN.mouse_y+=(event.clientY-lookY)*2;
+    setAimOrigin(event);
+  }
+  function setAimOrigin(event){aimAnchors.set(event.currentTarget,[event.clientX,event.clientY]);}
   const pads=[...document.querySelectorAll('[data-cmd]')];
   for (const pad of pads){
     const cmd=pad.dataset.cmd;
-    pad.onpointerdown=e=>{e.preventDefault();e.stopPropagation();pad.setPointerCapture(e.pointerId);Cmd.text+=cmd+'\n';};
-    pad.onlostpointercapture=()=>{if(cmd.startsWith('+'))Cmd.text+='-'+cmd.slice(1)+'\n';};
+    const fire=cmd==='+attack';
+    track(pad,event=>{
+      if(fire)setAimOrigin(event);
+      Cmd.text+=cmd+'\n';
+    },fire?dragAim:null,()=>{if(cmd.startsWith('+'))Cmd.text+='-'+cmd.slice(1)+'\n';});
   }
   const moveStick=document.querySelector('#pad'),knob=moveStick.firstElementChild;
   const axis=[0,0];
@@ -88,13 +139,8 @@ window.startEpisode = async (buffer, entries, settings, resume) => {
     axis[0]=x/norm;axis[1]=y/norm;
     knob.style.transform='translate('+axis[0]*22+'px,'+axis[1]*22+'px)';
   }
-  moveStick.onpointerdown=e=>{e.preventDefault();moveStick.setPointerCapture(e.pointerId);positionStick(e);};
-  moveStick.onpointermove=e=>{if(moveStick.hasPointerCapture(e.pointerId))positionStick(e);};
-  moveStick.onlostpointercapture=()=>{axis.fill(0);knob.style.transform='';};
-  let lookX=0,lookY=0;
-  const look=document.querySelector('#look');
-  look.onpointerdown=e=>{look.setPointerCapture(e.pointerId);lookX=e.clientX;lookY=e.clientY;};
-  look.onpointermove=e=>{if(look.hasPointerCapture(e.pointerId)){IN.mouse_x+=(e.clientX-lookX)*2;IN.mouse_y+=(e.clientY-lookY)*2;lookX=e.clientX;lookY=e.clientY;}};
+  track(moveStick,positionStick,positionStick,()=>{axis.fill(0);knob.style.transform='';});
+  track(document.querySelector('#look'),setAimOrigin,dragAim);
   // Feed standard gamepads into the same button and look state as keyboard/mouse.
   const padKeys=[['+forward',false],['+back',false],['+moveleft',false],['+moveright',false],['+attack',false],['+jump',false]];
   let previousWeapon=false,previousMenu=false;
@@ -122,7 +168,27 @@ window.startEpisode = async (buffer, entries, settings, resume) => {
   function tick(now){
     if(!paused&&!document.hidden){
       const elapsed=Math.min(.1,(now-last)/1000);pollPad(elapsed);carry+=elapsed;
-      while(carry>=step){carry-=step;clock+=step;present=carry<step;Host.Frame();}
+      while(carry>=step){
+        carry-=step;clock+=step;
+        const map=CL.state.worldmodel;
+        from=position();
+        simulating=true;
+        try{Host.Frame();}finally{simulating=false;}
+        to=map===CL.state.worldmodel && position();
+      }
+      offset=[0,0,0];
+      if(from && to && Math.hypot(...to.map((value,i)=>value-from[i]))<24){
+        offset=from.map((value,i)=>(value-to[i])*(1-carry/step));
+      }
+      SCR.UpdateScreen();
+      if(notified && !fps.hidden){
+        if(!sampleStart)sampleStart=now;
+        else frames++;
+        if(now-sampleStart>=750){
+          fps.textContent=Math.round(frames*1000/(now-sampleStart))+' FPS';
+          frames=0;sampleStart=now;
+        }
+      }
       if(!notified && CL.cls.signon===4){notified=true; notify('playing');}
     }
     last=now;requestAnimationFrame(tick);

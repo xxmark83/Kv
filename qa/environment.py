@@ -37,8 +37,10 @@ with sync_playwright() as pw:
     world = page.frames[1]
     world.wait_for_function('window.worldGPU?.frames>4 && !worldGPU.lost && CL.cls.signon===4')
     world.wait_for_function("Host.realtime>1.3 && SCR.con_current===0", timeout=60000)
+    world.evaluate("episodeAction('pause')")
+    page.wait_for_function("document.querySelector('#back')!==null")
+    page.evaluate("document.querySelector('dialog').close()")
     counts = world.evaluate("""() => {
-      Host.Frame=()=>{};
       window.spawnView=[R.refdef.vieworg.slice(),R.refdef.viewangles.slice()];
       SCR.con_current=0;
       Key.dest.value=Key.dest.game;

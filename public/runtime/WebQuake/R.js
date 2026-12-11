@@ -723,18 +723,14 @@ R.DrawViewModel = function()
 
 	gl.depthRange(0.0, 0.3);
 
-	var ymax = 4.0 * Math.tan(SCR.fov.value * 0.82 * Math.PI / 360.0);
-	R.perspective[0] = 4.0 / (ymax * R.refdef.vrect.width / R.refdef.vrect.height);
-	R.perspective[5] = 4.0 / ymax;
-	var program = GL.UseProgram('Alias');
-	gl.uniformMatrix4fv(program.uPerspective, false, R.perspective);
-
+	// Use a dedicated 84-degree vertical field of view for the held model.
+	// Preserve that vertical framing on wider displays and at other gameplay FOVs.
+	const projection = R.perspective.slice();
+	projection[5] = 1 / Math.tan(42 * Math.PI / 180);
+	projection[0] = projection[5] * R.refdef.vrect.height / R.refdef.vrect.width;
+	const program = GL.UseProgram('Alias');
+	gl.uniformMatrix4fv(program.uPerspective, false, projection);
 	R.DrawAliasModel(CL.state.viewent);
-
-	ymax = 4.0 * Math.tan(R.refdef.fov_y * Math.PI / 360.0);
-	R.perspective[0] = 4.0 / (ymax * R.refdef.vrect.width / R.refdef.vrect.height);
-	R.perspective[5] = 4.0 / ymax;
-	program = GL.UseProgram('Alias');
 	gl.uniformMatrix4fv(program.uPerspective, false, R.perspective);
 
 	gl.depthRange(0.0, 1.0);
@@ -872,7 +868,6 @@ R.RenderScene = function()
 
 R.RenderView = function()
 {
-	gl.finish();
 	var time1;
 	if (R.speeds.value !== 0)
 		time1 = Sys.FloatTime();

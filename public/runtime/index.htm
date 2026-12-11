@@ -2,7 +2,7 @@
 <html prefix="og: http://ogp.me/ns#">
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-<meta name="viewport" content="user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Quake</title>
 <style type="text/css">
 canvas {
@@ -527,8 +527,33 @@ void main(void)
 	gl_FragColor = texture2D(tTexture, vTexCoord + vec2(sin(vTexCoord.t * 15.70796 + uTime) * 0.003125, sin(vTexCoord.s * 9.817477 + uTime) * 0.005));
 }
 </script>
-<div class="touch"><div id="look"></div><div id="pad" aria-label="Movement stick"><i></i></div><div id="actions"><button data-cmd="+attack">Fire</button><button data-cmd="+jump">Jump</button><button data-cmd="impulse 10">Weapon</button></div></div>
-<style>.touch{display:none}@media(pointer:coarse){.touch{display:block;touch-action:none}.touch button{color:white;background:#20232699;border:1px solid #fff6;padding:13px;border-radius:4px;touch-action:none;user-select:none}#look{position:fixed;inset:0 0 0 38%;touch-action:none}#pad,#actions{position:fixed;bottom:15%;display:grid;grid-template-columns:repeat(3,1fr);gap:3px}#pad{left:4%;width:92px;height:92px;border-radius:50%;border:1px solid #fff6;background:#13191866;display:grid;place-items:center;touch-action:none}#pad i{width:37px;height:37px;background:#d3d9ce77;border-radius:50%;pointer-events:none}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}#actions{right:3%}}</style>
+<output id="frame-rate" hidden aria-label="Frame rate"></output>
+<div class="touch">
+  <div id="look"></div>
+  <div id="pad" aria-label="Movement stick"><i></i></div>
+  <div id="actions">
+    <button class="fire" data-cmd="+attack" aria-label="Fire and aim">Fire</button>
+    <button data-cmd="+jump">Jump</button>
+    <button data-cmd="impulse 10">Weapon</button>
+  </div>
+</div>
+<style>
+#frame-rate{position:fixed;right:max(62px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));padding:6px 8px;color:#fff;background:#080e13c9;font:12px monospace;pointer-events:none}
+#frame-rate:empty{display:none}
+.touch{display:none}
+@media(pointer:coarse){
+  .touch{display:block;touch-action:none;user-select:none;-webkit-touch-callout:none}
+  .touch button{color:white;background:#202326bb;border:1px solid #ffffff73;font:600 12px system-ui;min-width:52px;min-height:52px;border-radius:50%;touch-action:none}
+  .touch button:active{background:#a75d37e6}
+  #look{position:fixed;inset:0 0 0 34%;touch-action:none}
+  #pad,#actions{position:fixed;bottom:calc(max(48px,12vh) + env(safe-area-inset-bottom))}
+  #pad{left:calc(16px + env(safe-area-inset-left));width:102px;height:102px;border-radius:50%;border:1px solid #fff6;background:#13191877;display:grid;place-items:center;touch-action:none}
+  #pad i{width:37px;height:37px;background:#d3d9ceaa;border-radius:50%;pointer-events:none}
+  #actions{right:calc(14px + env(safe-area-inset-right));display:grid;grid-template-columns:repeat(2,1fr);justify-items:center;gap:8px;pointer-events:none}
+  #actions button{pointer-events:auto}
+  #actions .fire{grid-column:2;width:70px;height:70px;border-color:#ffc39daa;background:#6c3928bb}
+}
+</style>
 <script type="x-shader/x-vertex" id="vshFittings">
 precision highp float;
 uniform vec3 uViewOrigin;

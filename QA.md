@@ -85,3 +85,7 @@ V jednom běhu Chromia příprava vrcholů této vrstvy při načtení trvala 47
 Test pořídil 16 snímků z osmi kamer při vypnutých a zapnutých detailech bez hlášené chyby WebGL či ztráty zařízení WebGPU. Pět svislých stop serverové kolize na schodišti u kyseliny dopadlo na výšky −96, −112, −128, −144 a −160 jednotek, shodně s pevnými podlahami originálního BSP. Pohled na tytéž stupně ukazuje odlomené hrany. Poškození je stálou součástí výtvarného zpracování. Při dalším spuštění jsme v nastavení vypnuli samotné prostorové úpravy. Renderer ponechal materiály předchozí verze, vynechal tvorbu nové sítě a všech pět stop dopadlo do stejných výšek.
 
 Desktopový scénář z přibalené distribuce ověřil pohyb po otevření hry, uložení a následné načtení po obnově stránky. Trigger tajemství zvýšil počítadlo na 1 a výstup spustil intermission. Při testu v emulovaném mobilním zobrazení přes WebGL se hráč dotykem posunul po ose Y z −352 na −252,375 a výstřel snížil stav munice z 25 na 24.
+
+## Mobilní ovládání, kamera a načítání
+
+Chromium s emulací dotykového displeje ověřilo pohyb levou páčkou, změnu směru pohledu během střelby, úbytek munice a odraz se zvýšením výšky hráče ze 72 na 98,75 jednotky ve vzorku během skoku. Test také ověřil přistání a číselnou hodnotu FPS. Softwarový prohlížeč ukázal 4 FPS v okamžiku odečtu. Plynulost na fyzickém telefonu zůstává neověřená. WebGPU desktopový scénář znovu prošel načtením, pohybem, uložením, obnovením a původními triggery tajemství a výstupu.
